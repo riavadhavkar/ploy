@@ -42,6 +42,34 @@ export async function seedDemo(): Promise<void> {
     },
   ]);
 
+  // Demo case 3: an earlier call from this number that ended in bait mode, so the number is flagged and
+  // a new call from it opens in bait ("Known scam number"). No payee here, so case 2's links are unchanged.
+  const knownFrom = normalizePhone(process.env.DEMO_KNOWN_SCAM_NUMBER || "+17185550142");
+  const knownStart = now - 8 * DAY;
+  const at = (sec: number) => new Date(knownStart + sec * 1000).toISOString();
+  await col.calls().insertOne({
+    channel: "voice",
+    from: knownFrom,
+    knownScamNumber: false,
+    startedAt: new Date(knownStart),
+    endedAt: new Date(knownStart + 95_000),
+    lastTurnAt: new Date(knownStart + 90_000),
+    mode: "bait",
+    outcome: "scam_baited",
+    transcript: [
+      { speaker: "assistant", text: "Hi, this is Maria's assistant. Who's calling and what's it about?", at: at(0) },
+      { speaker: "caller", text: "This is the Harborview Bank fraud department. Maria's account has been compromised.", at: at(6) },
+      { speaker: "assistant", text: "One moment, I'll put you through.", at: at(12) },
+      { speaker: "persona", text: "Hello? This is Maria. Is something wrong with my account?", at: at(18) },
+      { speaker: "caller", text: "Yes ma'am, you need to move your savings to a secure account today.", at: at(30) },
+      { speaker: "persona", text: "Oh dear. Let me find my glasses.", at: at(42) },
+    ],
+    scoreHistory: [{ score: 0.9, at: at(30) }],
+    maxScore: 0.9,
+    linked: [],
+    evidence: [],
+  });
+
   const tx = (payee: string, amount: number, method: string, daysAgo: number) => ({
     payee,
     amount,
