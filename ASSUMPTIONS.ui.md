@@ -68,3 +68,4 @@ Ambiguous calls made while building, simplest option that keeps the demo working
 - `GET /voice/session` (voice adapter) returns a signed URL when `ELEVENLABS_API_KEY` is set (private agent, key stays on the server), else `{ agentId }` (agent must be public). Vite proxies `/voice` to the server.
 - When the browser call disconnects, the dashboard ends any open `voice` call through `POST /api/call/:id/end`.
 - No `customLlmExtraBody` is sent (it needs an override enabled in the agent's Security tab); calls are keyed by the caller's first line.
+- Two voices on calls: the agent default voice is the assistant; after the handoff (the only turn with two replies) every reply is wrapped in `<Maria>...</Maria>`, which ElevenLabs multi-voice speaks in the "Maria" supported voice. Label overridable with `ELEVENLABS_PERSONA_LABEL`. The dashboard transcript never contains the tags.

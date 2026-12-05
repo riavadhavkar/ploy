@@ -23,10 +23,14 @@ type ChatBody = {
   custom_llm_extra_body?: Record<string, unknown>;
 };
 
-type VoiceCall = { callId?: string; from: string; userTurns: number; lastReply: string; ended: boolean };
+type VoiceCall = { callId?: string; from: string; userTurns: number; lastReply: string; ended: boolean; persona: boolean };
 
 // Spoken between the handoff line and Maria picking up.
 const HANDOFF_PAUSE = " ... ";
+// The agent's default voice is the assistant; text inside <Maria>...</Maria> is spoken in Maria's voice
+// (ElevenLabs multi-voice: conversation_config.tts.supported_voices with label "Maria").
+const PERSONA_TAG = process.env.ELEVENLABS_PERSONA_LABEL || "Maria";
+const asPersona = (text: string) => `<${PERSONA_TAG}>${text}</${PERSONA_TAG}>`;
 const MAX_CALLS = 200;
 
 const textOf = (m?: ChatMessage) =>
@@ -54,7 +58,7 @@ export function registerVoiceRoute(app: FastifyInstance, deps: { handleTurn: Han
 
     let call = calls.get(key);
     if (!call) {
-      call = { from: `voice:${explicitId ?? randomBytes(4).toString("hex")}`, userTurns: 0, lastReply: "", ended: false };
+      call = { from: `voice:${explicitId ?? randomBytes(4).toString("hex")}`, userTurns: 0, lastReply: "", ended: false, persona: false };
       calls.set(key, call);
       if (calls.size > MAX_CALLS) calls.delete(calls.keys().next().value as string);
     }
@@ -88,7 +92,16 @@ export function registerVoiceRoute(app: FastifyInstance, deps: { handleTurn: Han
         call.userTurns = userMsgs.length;
         const res = await deps.handleTurn("voice", call.from, text, call.callId);
         call.callId = res.callId;
-        spoken = res.replies.join(HANDOFF_PAUSE);
+        // The handoff is the only turn with two replies: the assistant's line, then Maria picking up.
+        // From then on every reply is Maria (bait mode is one-way).
+        let parts: string[];
+        if (res.replies.length >= 2 && !call.persona) {
+          call.persona = true;
+          parts = [res.replies[0], ...res.replies.slice(1).map(asPersona)];
+        } else {
+          parts = call.persona ? res.replies.map(asPersona) : res.replies;
+        }
+        spoken = parts.join(HANDOFF_PAUSE);
         call.lastReply = spoken;
         if (res.ended) call.ended = hangUp = true;
         req.log.info(`[voice] turn ${call.userTurns} on ${call.from} -> ${res.replies.length} replies${res.ended ? " (call ended)" : ""}`);
