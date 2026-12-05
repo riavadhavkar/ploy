@@ -25,7 +25,6 @@ const ASK_ORDER: [keyof Extraction["extracted"], string][] = [
   ["paymentMethod", "the payment method (which app or way to send it)"],
   ["payeeHandle", "the exact payee handle (cashtag, email, phone or wallet)"],
   ["amount", "the exact amount"],
-  ["recipientName", "the name the money is going to"],
 ];
 
 export function baitReply(transcript: Turn[], analysis: Extraction | undefined, firstTurn: boolean): Promise<string> {

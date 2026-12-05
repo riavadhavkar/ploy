@@ -23,6 +23,8 @@ import { log } from "./log";
 import { enqueue } from "./queue";
 
 export const HANDOFF_LINE = "One moment, I'll put you through.";
+// Maria's last line once the payment details are in: the call ends right after it.
+export const BAIT_GOODBYE_LINE = "Oh, someone's at the door, dear. I'll call you right back. Goodbye.";
 export const TAKE_MESSAGE_LINE =
   "Thank you. Maria can't come to the phone right now, but I'll pass your message along. Goodbye.";
 
@@ -168,7 +170,13 @@ async function runTurn(channel: Channel, from: string, text: string, callId?: st
         await say("assistant", await (early ?? safeReply("screening", () => screeningReply(call.transcript))));
       }
     } else if (call.mode === "bait") {
-      await say("persona", await early!);
+      if (hasPaymentDetails(call.analysis)) {
+        // Payment method, payee and amount are in: nothing more to get, so Maria hangs up.
+        await say("persona", BAIT_GOODBYE_LINE);
+        endAfter = true;
+      } else {
+        await say("persona", await early!);
+      }
     }
   } finally {
     emit("agent:typing", { callId: cid, typing: false });
@@ -184,8 +192,13 @@ async function runTurn(channel: Channel, from: string, text: string, callId?: st
     });
   }
 
-  if (endAfter) await endCallNow(id, "message taken");
+  if (endAfter) await endCallNow(id, call.mode === "bait" ? "payment details collected" : "message taken");
   return { callId: cid, replies: out.map((r) => r.text), ended: endAfter };
+}
+
+function hasPaymentDetails(analysis?: Extraction): boolean {
+  const ex = analysis?.extracted;
+  return !!ex?.paymentMethod && !!ex.payeeHandle && ex.amount !== undefined && ex.amount !== null;
 }
 
 async function findOrOpen(channel: Channel, from: string, callId?: string): Promise<WithId<CallDoc>> {
