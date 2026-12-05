@@ -69,3 +69,10 @@ Ambiguous calls made while building, simplest option that keeps the demo working
 - When the browser call disconnects, the dashboard ends any open `voice` call through `POST /api/call/:id/end`.
 - No `customLlmExtraBody` is sent (it needs an override enabled in the agent's Security tab); calls are keyed by the caller's first line.
 - Two voices on calls: the agent default voice is the assistant; after the handoff (the only turn with two replies) every reply is wrapped in `<Maria>...</Maria>`, which ElevenLabs multi-voice speaks in the "Maria" supported voice. Label overridable with `ELEVENLABS_PERSONA_LABEL`. The dashboard transcript never contains the tags.
+
+## Demo cases: calling from a known scam number (browser call)
+- The dashboard's "Call Maria's line" has a "From a new number / From a known scam number" choice. New number = cases 1 (legit) and 2 (unknown scam): a random `voice:` caller, screened by the assistant.
+- Known scam number = case 3. The browser passes `{ caller, known: true }` as the ElevenLabs `customLlmExtraBody`, and the voice route uses that number as the call's `from`. The core still decides the mode: it starts the call in bait only if the database already has an ended bait call from that number.
+- The number is `DEMO_KNOWN_SCAM_NUMBER` (default +17185550142, one of the seeded network reports for $HarborviewSecure). Maria's voice is `ELEVENLABS_MARIA_VOICE_ID`.
+- For a known-number call, the session overrides the agent's first message to "Hello?" and its voice to Maria's, because she answers herself. The assistant greeting isn't added to the transcript. The agent has overrides enabled for first_message, tts.voice_id and custom_llm_extra_body.
+- Every browser session sends a fresh `session` id, so a rehearsal that repeats the same opening line starts a new call instead of replaying the old one.

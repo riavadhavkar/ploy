@@ -23,7 +23,7 @@ type ChatBody = {
   custom_llm_extra_body?: Record<string, unknown>;
 };
 
-type VoiceCall = { callId?: string; from: string; userTurns: number; lastReply: string; ended: boolean; persona: boolean };
+type VoiceCall = { callId?: string; from: string; userTurns: number; lastReply: string; ended: boolean; persona: boolean; known: boolean };
 
 // Spoken between the handoff line and Maria picking up.
 const HANDOFF_PAUSE = " ... ";
@@ -32,6 +32,10 @@ const HANDOFF_PAUSE = " ... ";
 const PERSONA_TAG = process.env.ELEVENLABS_PERSONA_LABEL || "Maria";
 const asPersona = (text: string) => `<${PERSONA_TAG}>${text}</${PERSONA_TAG}>`;
 const MAX_CALLS = 200;
+// Demo case 3: the browser can place the call as a known scam number. That whole session speaks in
+// Maria's voice (bait from the first line). Both can be changed in .env.
+const KNOWN_SCAM_CALLER = process.env.DEMO_KNOWN_SCAM_NUMBER || "+17185550142";
+const MARIA_VOICE_ID = process.env.ELEVENLABS_MARIA_VOICE_ID || "wGcFBfKz5yUQqhqr0mVy";
 
 const textOf = (m?: ChatMessage) =>
   !m?.content ? "" : typeof m.content === "string" ? m.content : m.content.map((p) => p.text ?? "").join(" ");
@@ -52,14 +56,24 @@ export function registerVoiceRoute(app: FastifyInstance, deps: { handleTurn: Han
     const text = textOf(userMsgs.at(-1)).trim();
     const canEnd = !!body.tools?.some((t) => t.function?.name === "end_call");
 
-    const extra = { ...body.custom_llm_extra_body, ...body.elevenlabs_extra_body };
-    const explicitId = [extra.conversation_id, extra.conversationId, extra.UUID, body.user_id].find((v) => typeof v === "string") as string | undefined;
+    // The browser call can pass { caller, known } (web SDK customLlmExtraBody). ElevenLabs may forward it
+    // nested or merged into the top level, so look in all three places.
+    const extra = { ...(body as Record<string, unknown>), ...body.custom_llm_extra_body, ...body.elevenlabs_extra_body };
+    const caller = typeof extra.caller === "string" && /^\+\d{10,15}$/.test(extra.caller) ? extra.caller : undefined;
+    const explicitId = [extra.session, extra.conversation_id, extra.conversationId, extra.UUID, body.user_id].find((v) => typeof v === "string") as string | undefined;
     const key = explicitId ? `id:${explicitId}` : `first:${textOf(userMsgs[0]).trim().toLowerCase()}`;
 
     let call = calls.get(key);
+    // Fewer caller lines than we've seen means a new conversation that happens to share the key
+    // (same opening line on a rehearsal): start fresh instead of replaying the old call.
+    if (call && userMsgs.length < call.userTurns) call = undefined;
     if (!call) {
-      call = { from: `voice:${explicitId ?? randomBytes(4).toString("hex")}`, userTurns: 0, lastReply: "", ended: false, persona: false };
+      // known: the browser placed the call as a known scam number. That session already speaks in
+      // Maria's voice from its first "Hello?", so there's no assistant greeting to add.
+      const known = !!caller && extra.known === true;
+      call = { from: caller ?? `voice:${explicitId ?? randomBytes(4).toString("hex")}`, userTurns: 0, lastReply: "", ended: false, persona: false, known };
       calls.set(key, call);
+      req.log.info(`[voice] new call${caller ? ` as ${caller.slice(0, -4)}****${known ? " (known scam number)" : ""}` : ""}`);
       if (calls.size > MAX_CALLS) calls.delete(calls.keys().next().value as string);
     }
 
@@ -85,7 +99,7 @@ export function registerVoiceRoute(app: FastifyInstance, deps: { handleTurn: Han
       if (text && userMsgs.length > call.userTurns && !call.ended) {
         // New call: the agent's configured first message (spoken by ElevenLabs, never generated here)
         // goes in as the first assistant turn, so the transcript is complete and screening won't re-introduce.
-        const greeting = call.userTurns === 0 ? textOf(messages.find((m) => m.role === "assistant")).trim() : "";
+        const greeting = call.userTurns === 0 && !call.known ? textOf(messages.find((m) => m.role === "assistant")).trim() : "";
         if (greeting && messages.findIndex((m) => m.role === "assistant") < messages.findIndex((m) => m.role === "user")) {
           call.callId = (await deps.addGreeting("voice", call.from, greeting, call.callId)).callId;
         }
@@ -164,14 +178,14 @@ export function registerVoiceRoute(app: FastifyInstance, deps: { handleTurn: Han
         });
         if (res.ok) {
           const body = (await res.json()) as { signed_url?: string };
-          if (body.signed_url) return { signedUrl: body.signed_url };
+          if (body.signed_url) return { signedUrl: body.signed_url, knownScamCaller: KNOWN_SCAM_CALLER, mariaVoiceId: MARIA_VOICE_ID };
         }
         req.log.warn(`[voice] signed URL request failed (${res.status}); falling back to the public agent id`);
       } catch (error) {
         req.log.warn(`[voice] signed URL request failed: ${(error as Error).message}`);
       }
     }
-    return { agentId };
+    return { agentId, knownScamCaller: KNOWN_SCAM_CALLER, mariaVoiceId: MARIA_VOICE_ID };
   });
 
   // Optional: point an ElevenLabs post-call webhook (or anything) here to end the call when the phone hangs up.

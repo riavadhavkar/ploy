@@ -7,12 +7,17 @@ import { useStore } from "../store";
 
 type Session = Awaited<ReturnType<typeof Conversation.startSession>>;
 type Status = "idle" | "starting" | "live" | "ending";
+type SessionInfo = { signedUrl?: string; agentId?: string; knownScamCaller?: string; mariaVoiceId?: string; error?: string };
+// "new": an unknown caller, screened by the assistant (demo cases 1 and 2).
+// "known": the call comes from a number already flagged in the database, so Maria answers (case 3).
+type CallAs = "new" | "known";
 
 export function VoiceCallButton() {
   const { state } = useStore();
   const [status, setStatus] = useState<Status>("idle");
   const [speaking, setSpeaking] = useState(false);
   const [error, setError] = useState<string>();
+  const [callAs, setCallAs] = useState<CallAs>("new");
   const session = useRef<Session | null>(null);
   const bundles = useRef(state.bundles);
   bundles.current = state.bundles;
@@ -31,8 +36,15 @@ export function VoiceCallButton() {
     try {
       await navigator.mediaDevices.getUserMedia({ audio: true });
       const res = await fetch("/voice/session");
-      const cfg = (await res.json()) as { signedUrl?: string; agentId?: string; error?: string };
+      const cfg = (await res.json()) as SessionInfo;
       if (!res.ok) throw new Error(cfg.error ?? `voice session failed (${res.status})`);
+      const known = callAs === "known" && !!cfg.knownScamCaller;
+      // Sent to Ploy's server with every turn: a fresh session id, plus the caller number when known.
+      const extra = { session: crypto.randomUUID(), ...(known ? { caller: cfg.knownScamCaller, known: true } : {}) };
+      // A known scam number skips the assistant: Maria picks up herself, in her own voice.
+      const overrides = known
+        ? { agent: { firstMessage: "Hello?" }, ...(cfg.mariaVoiceId ? { tts: { voiceId: cfg.mariaVoiceId } } : {}) }
+        : undefined;
       const callbacks = {
         onConnect: () => setStatus("live"),
         onDisconnect: () => {
@@ -45,8 +57,8 @@ export function VoiceCallButton() {
         onModeChange: ({ mode }: { mode: string }) => setSpeaking(mode === "speaking"),
       };
       session.current = cfg.signedUrl
-        ? await Conversation.startSession({ signedUrl: cfg.signedUrl, connectionType: "websocket", ...callbacks })
-        : await Conversation.startSession({ agentId: cfg.agentId!, ...callbacks });
+        ? await Conversation.startSession({ signedUrl: cfg.signedUrl, connectionType: "websocket", customLlmExtraBody: extra, overrides, ...callbacks })
+        : await Conversation.startSession({ agentId: cfg.agentId!, customLlmExtraBody: extra, overrides, ...callbacks });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setStatus("idle");
@@ -60,6 +72,17 @@ export function VoiceCallButton() {
 
   return (
     <span className="flex items-center gap-2 text-sm">
+      {status === "idle" && (
+        <select
+          value={callAs}
+          onChange={(e) => setCallAs(e.target.value as CallAs)}
+          aria-label="Call from"
+          className="rounded-md border border-neutral-300 px-2 py-1.5"
+        >
+          <option value="new">From a new number</option>
+          <option value="known">From a known scam number</option>
+        </select>
+      )}
       {status === "idle" && (
         <button onClick={start} className="rounded-md border-2 border-neutral-900 px-3 py-1.5 font-semibold hover:bg-neutral-50">
           Call Maria's line
