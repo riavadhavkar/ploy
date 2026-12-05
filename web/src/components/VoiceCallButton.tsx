@@ -30,6 +30,32 @@ type Voice = {
   hangUp: () => Promise<void>;
 };
 
+// Browsers (Safari especially) only let a page start sound directly from a click. The SDK builds its
+// audio output after our awaits (mic permission, session fetch), by which time the click may no longer
+// count, so Maria's replies arrive but play silently. Playing a silent sound synchronously in the click
+// unlocks audio for the page.
+const SILENT_WAV =
+  "data:audio/wav;base64,UklGRmQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YUAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA";
+function unlockAudio() {
+  try {
+    const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const ctx = new AC();
+    const src = ctx.createBufferSource();
+    src.buffer = ctx.createBuffer(1, 1, 22050);
+    src.connect(ctx.destination);
+    src.start(0);
+    void ctx.resume().catch(() => undefined);
+    setTimeout(() => void ctx.close().catch(() => undefined), 1500);
+  } catch {
+    // no Web Audio: nothing to unlock
+  }
+  try {
+    void new Audio(SILENT_WAV).play().catch(() => undefined);
+  } catch {
+    // ignore
+  }
+}
+
 const Ctx = createContext<Voice | null>(null);
 export const useVoice = () => useContext(Ctx);
 
@@ -55,6 +81,7 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
   const start = async () => {
     setError(undefined);
     if (number.trim() && !toE164(number)) return setError("Enter a full phone number, like (718) 555-0142.");
+    unlockAudio(); // must run before the first await, while the click still counts
     setStatus("starting");
     try {
       await navigator.mediaDevices.getUserMedia({ audio: true });
