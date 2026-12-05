@@ -1,9 +1,12 @@
 import { useState } from "react";
 import { api } from "../api";
 import { IconReset } from "./icons";
+import { useVoice } from "./VoiceCallButton";
 
-// One click resets the demo (no confirmation, by request).
+// One click resets the demo (no confirmation, by request). A live browser call is hung up first, so
+// it can't keep talking and open a fresh call right after the reset.
 export function ResetDemoButton() {
+  const voice = useVoice();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -11,6 +14,7 @@ export function ResetDemoButton() {
     setBusy(true);
     setError(undefined);
     try {
+      if (voice && voice.status !== "idle") await voice.hangUp();
       await api.reset(); // the dashboard clears on the demo:reset event
     } catch (e) {
       setError(String(e));

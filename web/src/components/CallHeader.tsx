@@ -30,7 +30,8 @@ export function CallHeader({ call }: { call: Call }) {
     try {
       await api.endCall(call.id); // the call:ended event updates the UI
     } catch (e) {
-      setError(String(e));
+      // 404: the call is gone, e.g. the demo was reset while it was open.
+      setError(/\b404\b/.test(String(e)) ? "This call no longer exists (the demo was reset). Start a new call." : String(e));
     } finally {
       setEnding(false);
     }
