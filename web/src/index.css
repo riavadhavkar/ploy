@@ -1,5 +1,100 @@
 @import "tailwindcss";
 
+@theme {
+  --color-ink: #0c0e12;
+  --color-surface: #14171d;
+  --color-raised: #1c2028;
+  --color-line: #2a303b;
+  --color-fg: #f1f2f4;
+  --color-muted: #a0a7b4;
+  --color-bait: #f4b740;
+  --color-scam: #ff5a52;
+
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+
+  --animate-rise: rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-stamp: stamp 0.7s cubic-bezier(0.2, 0.9, 0.25, 1.2) both;
+  --animate-reveal: reveal 1.4s ease-out 2;
+  --animate-vu: vu 0.6s ease-in-out infinite alternate;
+  --animate-breathe: breathe 4s ease-in-out infinite;
+  --animate-blink: blink 1s steps(2, start) infinite;
+  --animate-draw: draw 1.2s ease-out both;
+  --animate-ping-slow: ping-slow 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes stamp {
+    0% {
+      opacity: 0;
+      transform: scale(2.2) rotate(-10deg);
+    }
+    60% {
+      opacity: 1;
+      transform: scale(0.92) rotate(-4deg);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1) rotate(-4deg);
+    }
+  }
+  @keyframes reveal {
+    0% {
+      box-shadow: 0 0 0 0 rgb(244 183 64 / 0.55);
+    }
+    100% {
+      box-shadow: 0 0 0 22px rgb(244 183 64 / 0);
+    }
+  }
+  @keyframes vu {
+    from {
+      transform: scaleY(0.18);
+    }
+    to {
+      transform: scaleY(1);
+    }
+  }
+  @keyframes breathe {
+    0%,
+    100% {
+      transform: scale(1);
+      opacity: 0.5;
+    }
+    50% {
+      transform: scale(1.08);
+      opacity: 1;
+    }
+  }
+  @keyframes blink {
+    to {
+      visibility: hidden;
+    }
+  }
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes ping-slow {
+    75%,
+    100% {
+      transform: scale(2.2);
+      opacity: 0;
+    }
+  }
+}
+
 html,
 body,
 #root {
@@ -7,4 +102,19 @@ body,
 }
 body {
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.ploy-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ploy-root *,
+  .ploy-root *::before,
+  .ploy-root *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
