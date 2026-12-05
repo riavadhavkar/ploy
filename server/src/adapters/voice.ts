@@ -130,6 +130,30 @@ export function registerVoiceRoute(app: FastifyInstance, deps: { handleTurn: Han
 
   for (const path of ["/voice/v1/chat/completions", "/voice/chat/completions"]) app.post(path, completions);
 
+  // Browser call ("Call Maria's line" on the dashboard): tells the web SDK how to start a session.
+  // With ELEVENLABS_API_KEY set, returns a signed URL (works for private agents, key never reaches the
+  // browser); otherwise returns the agent id (the agent must be public).
+  app.get("/voice/session", async (req, reply) => {
+    const agentId = process.env.ELEVENLABS_AGENT_ID;
+    if (!agentId) return reply.code(404).send({ error: "Set ELEVENLABS_AGENT_ID in .env to enable browser calls" });
+    const apiKey = process.env.ELEVENLABS_API_KEY;
+    if (apiKey) {
+      try {
+        const res = await fetch(`https://api.elevenlabs.io/v1/convai/conversation/get-signed-url?agent_id=${encodeURIComponent(agentId)}`, {
+          headers: { "xi-api-key": apiKey },
+        });
+        if (res.ok) {
+          const body = (await res.json()) as { signed_url?: string };
+          if (body.signed_url) return { signedUrl: body.signed_url };
+        }
+        req.log.warn(`[voice] signed URL request failed (${res.status}); falling back to the public agent id`);
+      } catch (error) {
+        req.log.warn(`[voice] signed URL request failed: ${(error as Error).message}`);
+      }
+    }
+    return { agentId };
+  });
+
   // Optional: point an ElevenLabs post-call webhook (or anything) here to end the call when the phone hangs up.
   // Without it, the dashboard's End call button or the 5-minute idle timer ends the call.
   app.post("/voice/hangup", async (req, reply) => {

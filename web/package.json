@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@elevenlabs/client": "^1.39.1",
     "@ploy/shared": "*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

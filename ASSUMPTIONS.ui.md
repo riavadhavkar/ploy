@@ -64,3 +64,7 @@ Ambiguous calls made while building, simplest option that keeps the demo working
 - Phone hang-up: ElevenLabs doesn't tell the custom LLM. `POST /voice/hangup` ends open voice calls (for a post-call webhook, if we set one); otherwise the End call button or the 5-minute idle timer.
 - Optional `VOICE_LLM_SECRET`: if set, requests need `Authorization: Bearer <secret>` (set the same value as the agent's Custom LLM API key). Needs adding to `.env.example` (A owns it).
 - Known gap (core, A): the agent's spoken greeting isn't in the transcript, and the first screening reply re-introduces the assistant ("Hi, this is Maria's assistant...") right after the greeting. The doc's fix is for the voice adapter to add the greeting as the first assistant turn, which needs a core function to append an agent turn.
+- Phase 3 is a browser call (no phone number; Photon voice needs a card on file and a non-shared line). "Call Maria's line" in the dashboard header starts an ElevenLabs web SDK session (`@elevenlabs/client`); hidden in fake mode.
+- `GET /voice/session` (voice adapter) returns a signed URL when `ELEVENLABS_API_KEY` is set (private agent, key stays on the server), else `{ agentId }` (agent must be public). Vite proxies `/voice` to the server.
+- When the browser call disconnects, the dashboard ends any open `voice` call through `POST /api/call/:id/end`.
+- No `customLlmExtraBody` is sent (it needs an override enabled in the agent's Security tab); calls are keyed by the caller's first line.

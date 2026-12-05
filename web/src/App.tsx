@@ -7,6 +7,7 @@ import { DetailsPanel } from "./components/DetailsPanel";
 import { ResetDemoButton } from "./components/ResetDemoButton";
 import { ResultCards } from "./components/ResultCards";
 import { ScamMeter } from "./components/ScamMeter";
+import { VoiceCallButton } from "./components/VoiceCallButton";
 import { Transcript } from "./components/Transcript";
 import { Panel } from "./components/ui";
 import { FAKE, playScript } from "./fakeEvents";
@@ -35,6 +36,7 @@ function Dashboard() {
         <span className="text-lg text-neutral-500">Block the payee, not the number.</span>
         <div className="ml-auto flex items-center gap-5">
           {FAKE && <FakeControls />}
+          {!FAKE && <VoiceCallButton />}
           <ResetDemoButton />
         </div>
       </header>

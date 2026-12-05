@@ -11,6 +11,7 @@ export default defineConfig({
     allowedHosts: [".vercel.run"],
     proxy: {
       "/api": "http://localhost:3001",
+      "/voice": "http://localhost:3001",
       "/socket.io": { target: "http://localhost:3001", ws: true },
     },
   },
