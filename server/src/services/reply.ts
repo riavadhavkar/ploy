@@ -1,11 +1,11 @@
 // Screening and bait replies (DeepSeek). The caller of these applies the timeout fallback and the guard.
 import type { Extraction, Turn } from "@ploy/shared";
 import { fakeLlm, fakeReply } from "./fakeLlm";
-import { DATA_NOTE, formatTranscript, generateText, loadPrompt, REPLY_MODEL } from "./llm";
+import { DATA_NOTE, formatTranscript, generateText, loadPrompt, MODEL } from "./llm";
 
 function generate(system: string, transcript: Turn[], instruction: string): Promise<string> {
   return generateText({
-    model: REPLY_MODEL,
+    model: MODEL,
     system: `${system}\n\n${DATA_NOTE}`,
     input: `${formatTranscript(transcript)}\n\n${instruction}`,
     maxTokens: 1024,

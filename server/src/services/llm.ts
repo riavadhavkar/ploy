@@ -7,9 +7,7 @@ import type { Turn } from "@ploy/shared";
 
 const DEEPSEEK_URL = (process.env.DEEPSEEK_BASE_URL ?? "https://api.deepseek.com").replace(/\/$/, "");
 
-// Override with env vars if a model is slow on the day.
-export const REPLY_MODEL = process.env.DEEPSEEK_REPLY_MODEL || process.env.DEEPSEEK_MODEL || "deepseek-flash";
-export const FAST_MODEL = process.env.DEEPSEEK_FAST_MODEL || process.env.DEEPSEEK_MODEL || "deepseek-flash";
+export const MODEL = "deepseek-flash";
 
 export function llmEnabled(): boolean {
   return !!process.env.DEEPSEEK_API_KEY;
@@ -18,7 +16,7 @@ export function llmEnabled(): boolean {
 type GenOpts = { model: string; system: string; input: string; maxTokens?: number };
 
 /** DeepSeek's OpenAI-compatible chat completions endpoint. Throws on an error or empty answer. */
-async function chat({ model, system, input, maxTokens = 2048 }: GenOpts, json: boolean, think: boolean): Promise<string> {
+async function chat({ model, system, input, maxTokens = 2048 }: GenOpts, json: boolean): Promise<string> {
   if (!llmEnabled()) throw new Error("DEEPSEEK_API_KEY not set");
   const res = await fetch(`${DEEPSEEK_URL}/chat/completions`, {
     method: "POST",
@@ -26,8 +24,8 @@ async function chat({ model, system, input, maxTokens = 2048 }: GenOpts, json: b
     body: JSON.stringify({
       model,
       max_tokens: maxTokens,
-      // Thinking off by default: about 0.7s per call, and the scores matched the thinking version in testing.
-      ...(think ? { reasoning_effort: "low" } : { thinking: { type: "disabled" } }),
+      // Thinking off: about 0.7s per call, and the scores matched the thinking version in testing.
+      thinking: { type: "disabled" },
       messages: [
         { role: "system", content: system },
         { role: "user", content: input },
@@ -45,7 +43,7 @@ async function chat({ model, system, input, maxTokens = 2048 }: GenOpts, json: b
 
 /** Plain text generation. */
 export function generateText(opts: GenOpts): Promise<string> {
-  return chat(opts, false, false);
+  return chat(opts, false);
 }
 
 /**
@@ -55,7 +53,7 @@ export function generateText(opts: GenOpts): Promise<string> {
 export async function generateJson<S extends z.ZodType>(opts: GenOpts & { schema: S }): Promise<z.infer<S>> {
   const { $schema: _drop, ...schema } = z.toJSONSchema(opts.schema) as Record<string, unknown>;
   const system = `${opts.system}\n\nRespond with only a JSON object that matches this JSON schema. Include every key; use null for unknown values.\n${JSON.stringify(schema)}`;
-  const text = await chat({ ...opts, system, maxTokens: opts.maxTokens ?? 4096 }, true, process.env.DEEPSEEK_JSON_THINKING === "1");
+  const text = await chat({ ...opts, system, maxTokens: opts.maxTokens ?? 4096 }, true);
   return opts.schema.parse(JSON.parse(text));
 }
 
