@@ -56,7 +56,7 @@ export const paymentMethodLabel: Record<string, string> = {
 
 export const timeOfDay = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 export const shortDate = (iso: string) => new Date(iso).toLocaleDateString([], { month: "short", day: "numeric" });
-export const dollars = (n: number) => `$${n.toLocaleString("en-US")}`;
+export const dollars = (n: number | null | undefined) => (n == null ? "" : `$${n.toLocaleString("en-US")}`);
 
 export function mmss(totalSec: number): string {
   const s = Math.max(0, Math.floor(totalSec));

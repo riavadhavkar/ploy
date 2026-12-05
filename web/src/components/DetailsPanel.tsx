@@ -23,7 +23,7 @@ export function DetailsPanel({ call }: { call: Call }) {
             <Row k="Claimed name" v={x.callerClaimedName} />
             <Row k="Organization" v={x.claimedOrganization} />
             <Row k="Payment method" v={x.paymentMethod && paymentMethodLabel[x.paymentMethod]} />
-            <Row k="Amount" v={x.amount !== undefined ? dollars(x.amount) : undefined} />
+            <Row k="Amount" v={x.amount != null ? dollars(x.amount) : undefined} />
             <Row k="Recipient" v={x.recipientName} />
             <Row k="Urgency" v={x.urgencyPhrases.length ? x.urgencyPhrases.join(" · ") : undefined} />
           </div>
