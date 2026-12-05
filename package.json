@@ -1,0 +1,20 @@
+{
+  "name": "ploy",
+  "private": true,
+  "type": "module",
+  "workspaces": ["packages/shared", "server", "web"],
+  "scripts": {
+    "dev": "concurrently -k -n server,web -c blue,magenta \"npm run dev -w server\" \"npm run dev -w web\"",
+    "seed": "tsx scripts/seed.ts",
+    "demo:reset": "node scripts/reset.ts",
+    "demo:replay": "node scripts/reset.ts && node scripts/replay.ts --script scam",
+    "test": "vitest run",
+    "typecheck": "npm run typecheck -w server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "tsx": "^4.20.6",
+    "typescript": "^7.0.2",
+    "vitest": "^4.0.0"
+  }
+}
