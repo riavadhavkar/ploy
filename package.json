@@ -7,6 +7,7 @@
     "dev": "concurrently -k -n server,web -c blue,magenta \"npm run dev -w server\" \"npm run dev -w web\"",
     "seed": "tsx scripts/seed.ts",
     "demo:reset": "node scripts/reset.ts",
+    "demo:wipe": "node scripts/reset.ts --wipe",
     "demo:replay": "node scripts/reset.ts && node scripts/replay.ts --script scam",
     "test": "vitest run",
     "typecheck": "npm run typecheck -w server"

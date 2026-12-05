@@ -4,9 +4,10 @@ import { col } from "../db";
 
 const DAY = 24 * 60 * 60 * 1000;
 
-export async function seedDemo(): Promise<void> {
-  const now = Date.now();
+/** Empties every demo collection. With claimCache too, the database is left completely empty. */
+export async function wipeDemo(opts: { claimCache?: boolean } = {}): Promise<void> {
   await Promise.all([
+    ...(opts.claimCache ? [col.claimCache().deleteMany({})] : []),
     col.contacts().deleteMany({}),
     col.calls().deleteMany({}),
     col.scamReports().deleteMany({}),
@@ -15,6 +16,11 @@ export async function seedDemo(): Promise<void> {
     col.userAlerts().deleteMany({}),
     col.transactions().deleteMany({}),
   ]);
+}
+
+export async function seedDemo(): Promise<void> {
+  const now = Date.now();
+  await wipeDemo();
 
   await col.contacts().insertMany([
     { name: "Dr. Patel's office", phone: normalizePhone("(212) 555-0101"), relation: "doctor" },
