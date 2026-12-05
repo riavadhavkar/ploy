@@ -16,6 +16,17 @@ const Section = ({ title, children }: { title: string; children: React.ReactNode
   </div>
 );
 
+// The extractor sometimes puts a relationship ("grandson", "your nephew") in the name field.
+const RELATION =
+  /^(?:(?:my|your|her|maria'?s)\s+)?(grand(?:son|daughter|child|kid)|son|daughter|nephew|niece|cousin|brother|sister|husband|wife|uncle|aunt|friend|neighbor|lawyer|attorney|doctor)$/i;
+
+function whoTheyClaim(name?: string, org?: string): { k: string; v?: string }[] {
+  const rel = name?.trim().match(RELATION)?.[1];
+  const rows = [rel ? { k: "Claims to be", v: `Maria's ${rel.toLowerCase()}` } : { k: "Name", v: name }];
+  if (org) rows.push({ k: "Calling from", v: org });
+  return rows;
+}
+
 export function DetailsPanel({ call }: { call: Call }) {
   const x = call.analysis?.extracted;
   const payee = call.payeeHandle ?? x?.payeeHandle;
@@ -26,8 +37,9 @@ export function DetailsPanel({ call }: { call: Call }) {
   return (
     <div className="flex flex-col gap-4">
       <Section title="Who they say they are">
-        <Row k="Name" v={x.callerClaimedName} />
-        <Row k="Calling from" v={x.claimedOrganization} />
+        {whoTheyClaim(x.callerClaimedName, x.claimedOrganization).map((r) => (
+          <Row key={r.k} k={r.k} v={r.v} />
+        ))}
         <Row k="Number" v={formatFrom(call.from)} />
       </Section>
 
@@ -35,7 +47,7 @@ export function DetailsPanel({ call }: { call: Call }) {
         <Section title="What they want">
           <Row k="Amount" v={x.amount != null ? dollars(x.amount) : undefined} />
           <Row k="Paid by" v={x.paymentMethod && paymentMethodLabel[x.paymentMethod]} />
-          <Row k="Paid to" v={x.recipientName} />
+          <Row k="Paid to" v={x.recipientName ?? payee} />
         </Section>
       )}
 

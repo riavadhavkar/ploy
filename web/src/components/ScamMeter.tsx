@@ -44,11 +44,12 @@ export function ScamMeter({ call }: { call: Call }) {
         <div className={`absolute top-0 h-3 rounded-full transition-all duration-500 ${v.bar}`} style={{ width: `${scored ? Math.max(score, 2) : 0}%` }} />
         <div className="absolute -top-1 h-5 w-0.5 bg-neutral-900" style={{ left: "80%" }} />
       </div>
-      <div className="mt-1 flex justify-between text-xs text-neutral-500">
-        <span>Safe</span>
-        <span className="pl-[25%]">Suspicious</span>
-        <span>At 80, ploy takes over as Maria</span>
+      <div className="relative mt-1 h-4 text-xs text-neutral-500">
+        <span className="absolute left-0">Safe</span>
+        <span className="absolute left-1/2">Suspicious</span>
+        <span className="absolute left-[80%]">Scam</span>
       </div>
+      <div className="mt-1 text-xs text-neutral-500">At 80, ploy takes over as Maria.</div>
       {scored ? (
         <div className="mt-4">
           <div className="text-lg font-bold">
