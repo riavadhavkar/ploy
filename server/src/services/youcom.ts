@@ -3,7 +3,7 @@
 import { z } from "zod";
 import type { Evidence } from "@ploy/shared";
 import { col } from "../db";
-import { FAST_MODEL, generateJson, withTimeout } from "./llm";
+import { generateJson, MODEL, withTimeout } from "./llm";
 
 type Hit = { url: string; title: string; snippet: string };
 
@@ -37,7 +37,7 @@ const FindingSchema = z.object({
 async function summarize(claim: string, hits: Hit[]): Promise<Evidence> {
   const results = hits.map((h, i) => `[${i}] ${h.title}\n${h.url}\n${h.snippet}`).join("\n\n");
   const p = await generateJson({
-    model: FAST_MODEL,
+    model: MODEL,
     schema: FindingSchema,
     maxTokens: 1024,
     system:

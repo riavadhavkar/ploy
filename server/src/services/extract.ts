@@ -2,7 +2,7 @@
 import { z } from "zod";
 import type { Extraction, Turn } from "@ploy/shared";
 import { fakeExtract, fakeLlm } from "./fakeLlm";
-import { DATA_NOTE, FAST_MODEL, formatTranscript, generateJson, loadPrompt, withTimeout } from "./llm";
+import { DATA_NOTE, formatTranscript, generateJson, loadPrompt, MODEL, withTimeout } from "./llm";
 
 const ScamTypes = ["bank_fraud_dept", "irs_gov", "tech_support", "grandparent_bail", "refund", "romance", "prize_lottery", "none", "unknown"] as const;
 const Methods = ["cashapp", "zelle", "venmo", "giftcard", "crypto", "wire", "cash_courier", "other"] as const;
@@ -33,7 +33,7 @@ export async function extract(transcript: Turn[]): Promise<Extraction> {
   if (fakeLlm()) return fakeExtract(transcript);
   const p = await withTimeout(
     generateJson({
-      model: FAST_MODEL,
+      model: MODEL,
       schema: ExtractionSchema,
       system: `${loadPrompt("extractor")}\n\n${DATA_NOTE}`,
       input: formatTranscript(transcript),
