@@ -1,4 +1,4 @@
-import type { Call } from "../fakeTypes";
+import type { Call } from "@ploy/shared";
 import { scamTypeLabel } from "../format";
 import { Label } from "./ui";
 

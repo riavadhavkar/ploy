@@ -3,11 +3,11 @@
 Ambiguous calls made while building, simplest option that keeps the demo working.
 
 ## Contracts
-- Until `packages/shared` lands, `web/src/fakeTypes.ts` mirrors the doc's types exactly, plus HTTP and Socket.IO payload types (`CallBundle`, `TurnResponse`, `ServerEvents`, ...). Will switch to shared imports and delete the file once A pushes.
+- `web/` imports all types from `@ploy/shared` (fakeTypes.ts deleted at 12:40 once A pushed; the shapes matched exactly).
 - `call:started` carries no timestamps, so the dashboard uses the browser clock for `startedAt`/`lastTurnAt` until the next `GET /api/calls` replaces it. Same for `endedAt` on `call:ended`.
 - Events for a call the dashboard doesn't know trigger a `GET /api/calls` resync (covers opening the page mid-call).
 - `turn:new` is de-duplicated by `at` + `speaker` + `text`, `evidence:new` by `claim`, so a reload racing an event can't double a line.
-- `web/` has its own `package-lock.json` for now; it goes away once A's root workspace config lands.
+- `web/package-lock.json` removed; the root workspace lockfile covers web.
 
 ## Dashboard
 - Layout follows `design/scam-live.png` (only the live mockup exists; there is no `scam-ended.png` yet). Result cards and the Cash App test sit under the transcript in the center column.
@@ -52,3 +52,4 @@ Ambiguous calls made while building, simplest option that keeps the demo working
 - If one event fails, it's logged and the stream moves past it rather than stalling the call.
 - Tested live at 11:17 with a stand-in handleTurn: two paced replies accepted by Photon on the shared line.
 - Vite allows `*.vercel.run` hosts (`server.allowedHosts`) so the dashboard can be opened through a Vercel sandbox URL.
+- `adapters/index.ts` starts Photon only when its three required env vars are set, passes `handleTurn` in, and stops it on server close. Voice route not registered yet (Phase 3).

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 import { formatFrom, mmss, modeLabel } from "../format";
 import { Chip } from "./ui";
-import type { Call } from "../fakeTypes";
+import type { Call } from "@ploy/shared";
 
 function useNow(live: boolean) {
   const [now, setNow] = useState(Date.now());

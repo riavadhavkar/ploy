@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { api } from "../api";
 import { useStore } from "../store";
-import type { CallBundle } from "../fakeTypes";
+import type { CallBundle } from "@ploy/shared";
 import { Chip } from "./ui";
 
 const Card = ({ title, status, why, children }: { title: string; status?: React.ReactNode; why: string; children: React.ReactNode }) => (

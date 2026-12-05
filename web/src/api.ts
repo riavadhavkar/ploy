@@ -1,5 +1,5 @@
 import { FAKE, fakeApi } from "./fakeEvents";
-import type { CallBundle, CashAppResponse, EndCallResponse, FraudReport, PayeeHold, TurnRequest, TurnResponse } from "./fakeTypes";
+import type { CallBundle, CashAppResponse, EndCallResponse, FraudReport, PayeeHold, TurnRequest, TurnResponse } from "@ploy/shared";
 
 async function http<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
   const res = await fetch(path, {

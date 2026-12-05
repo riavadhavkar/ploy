@@ -1,6 +1,6 @@
 // Pure function: applies one server event to the list of call bundles (newest first).
 // Used by the dashboard store and by the fake server in fakeEvents.ts.
-import type { CallBundle, EventName, ServerEvents } from "./fakeTypes";
+import type { CallBundle, EventName, ServerEvents } from "@ploy/shared";
 
 export function applyEvent<E extends EventName>(bundles: CallBundle[], name: E, payload: ServerEvents[E]): CallBundle[] {
   const now = new Date().toISOString();

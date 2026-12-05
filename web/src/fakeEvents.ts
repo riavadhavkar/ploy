@@ -17,7 +17,7 @@ import type {
   TurnRequest,
   TurnResponse,
   UserAlert,
-} from "./fakeTypes";
+} from "@ploy/shared";
 
 export const FAKE = import.meta.env.VITE_FAKE === "1";
 

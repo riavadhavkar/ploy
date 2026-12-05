@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useReducer, useRef, type ReactNode } from "react";
 import { api } from "./api";
 import { applyEvent } from "./applyEvent";
-import { EVENT_NAMES, type CallBundle, type EventName, type FraudReport, type PayeeHold } from "./fakeTypes";
+import { EVENT_NAMES, type CallBundle, type EventName, type FraudReport, type PayeeHold } from "@ploy/shared";
 import { socket } from "./socket";
 
 type State = {

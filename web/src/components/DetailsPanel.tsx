@@ -1,4 +1,4 @@
-import type { Call } from "../fakeTypes";
+import type { Call } from "@ploy/shared";
 import { dollars, formatFrom, paymentMethodLabel, shortDate } from "../format";
 import { Label } from "./ui";
 

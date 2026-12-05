@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef } from "react";
-import type { Call, Speaker } from "../fakeTypes";
+import type { Call, Speaker } from "@ploy/shared";
 
 const speakerLabel: Record<Speaker, string> = { caller: "Caller", assistant: "Assistant", persona: "Ploy as Maria" };
 const bubble: Record<Speaker, string> = {

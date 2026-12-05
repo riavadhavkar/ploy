@@ -1,4 +1,4 @@
-import type { Call, Channel, Extraction, Mode } from "./fakeTypes";
+import type { Call, Channel, Extraction, Mode } from "@ploy/shared";
 
 export function formatFrom(from: string): string {
   const m = /^\+1(\d{3})(\d{3})(\d{4})$/.exec(from);

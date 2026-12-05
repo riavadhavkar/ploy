@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { useStore } from "../store";
-import type { CashAppResponse } from "../fakeTypes";
+import type { CashAppResponse } from "@ploy/shared";
 
 const AMOUNT = 2000;
 
