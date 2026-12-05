@@ -18,7 +18,7 @@ const Card = ({ title, status, why, children }: { title: string; status?: React.
 );
 
 const alertWhy = {
-  scam_blocked: "Maria should know someone tried to scam her, and what Ploy did about it.",
+  scam_blocked: "Maria should know someone tried to scam her, and what ploy did about it.",
   scam_no_payee: "Maria should know someone tried to scam her, even though no payee was captured.",
   message: "Legit callers leave a message; Maria gets a one-line summary.",
 };
@@ -46,7 +46,7 @@ export function ResultCards({ bundle }: { bundle: CallBundle }) {
 
   return (
     <div className="border-t border-neutral-200 px-6 py-4">
-      <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-neutral-500">What Ploy did</h3>
+      <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-neutral-500">What ploy did</h3>
       <div className="grid gap-3 md:grid-cols-3">
         {hold && (
           <Card

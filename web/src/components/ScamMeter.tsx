@@ -43,14 +43,14 @@ export function ScamMeter({ call }: { call: Call }) {
       <div className="mt-1 flex justify-between text-xs text-neutral-500">
         <span>Safe</span>
         <span className="pl-[25%]">Suspicious</span>
-        <span>At 80, Ploy takes over as Maria</span>
+        <span>At 80, ploy takes over as Maria</span>
       </div>
       {a ? (
         <div className="mt-4">
           <div className="text-lg font-bold">{scamTypeLabel[a.scamType]}</div>
           {a.reasons.length > 0 && (
             <>
-              <div className="mt-2 text-sm font-semibold text-neutral-500">Why Ploy thinks so</div>
+              <div className="mt-2 text-sm font-semibold text-neutral-500">Why ploy thinks so</div>
               <ul className="mt-1 flex flex-col gap-1">
                 {a.reasons.map((r) => (
                   <li key={r} className="flex gap-2 text-base">

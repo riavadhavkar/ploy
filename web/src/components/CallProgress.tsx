@@ -21,24 +21,24 @@ export function callStatus({ call, hold }: CallBundle): Status {
   const live = !call.endedAt;
   const payee = call.payeeHandle;
   if (call.mode === "trusted")
-    return { tone: "safe", title: `${call.contactName ?? "Saved contact"}: put straight through`, detail: "This number is in Maria's contacts, so Ploy stays out of the call." };
+    return { tone: "safe", title: `${call.contactName ?? "Saved contact"}: put straight through`, detail: "This number is in Maria's contacts, so ploy stays out of the call." };
   if (call.mode === "message_taken")
     return { tone: "safe", title: "Looks legitimate: message taken", detail: "The assistant took a message for Maria. Nothing suspicious was asked for." };
   if (call.mode === "bait") {
     if (!live && hold)
       return { tone: "danger", title: "Scam stopped", detail: `Payments to ${hold.payeeHandle} are held and a fraud report is drafted for Maria to approve.` };
     if (payee)
-      return { tone: "danger", title: `Got it: they want the money sent to ${payee}`, detail: live ? "Ploy keeps the scammer talking while the payee is flagged." : "The call is over. Payments to this payee will be held." };
+      return { tone: "danger", title: `Got it: they want the money sent to ${payee}`, detail: live ? "ploy keeps the scammer talking while the payee is flagged." : "The call is over. Payments to this payee will be held." };
     if (call.knownScamNumber && live)
-      return { tone: "danger", title: "Known scam number: Ploy answered as Maria", detail: "This number was caught scamming before, so it skipped the assistant. Ploy is finding out where they want the money sent." };
+      return { tone: "danger", title: "Known scam number: ploy answered as Maria", detail: "This number was caught scamming before, so it skipped the assistant. ploy is finding out where they want the money sent." };
     return {
       tone: "danger",
-      title: live ? "Scam detected: Ploy is now talking as Maria" : "Scam call ended before a payee was named",
-      detail: live ? "Maria never picks up. Ploy plays along to find out where they want the money sent." : "Maria gets an alert about the attempt.",
+      title: live ? "Scam detected: ploy is now talking as Maria" : "Scam call ended before a payee was named",
+      detail: live ? "Maria never picks up. ploy plays along to find out where they want the money sent." : "Maria gets an alert about the attempt.",
     };
   }
   if (!live) return { tone: "neutral", title: "Caller hung up", detail: "The call ended during screening." };
-  return { tone: "info", title: "Maria's assistant is screening the call", detail: "Ploy listens for scam signs while it asks who is calling and why." };
+  return { tone: "info", title: "Maria's assistant is screening the call", detail: "ploy listens for scam signs while it asks who is calling and why." };
 }
 
 type Step = { label: string; state: "done" | "now" | "todo" };

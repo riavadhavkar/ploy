@@ -242,7 +242,7 @@ export const fakeApi = {
         callId,
         kind: "scam_blocked",
         createdAt: now,
-        body: `Ploy stopped a scam call from ${c.from} pretending to be ${x?.claimedOrganization}. They asked you to send $${x?.amount?.toLocaleString("en-US")} to ${c.payeeHandle}. Payments to that account are now on hold. A fraud report is ready for you to review.`,
+        body: `ploy stopped a scam call from ${c.from} pretending to be ${x?.claimedOrganization}. They asked you to send $${x?.amount?.toLocaleString("en-US")} to ${c.payeeHandle}. Payments to that account are now on hold. A fraud report is ready for you to review.`,
       };
     } else if (c.mode === "bait") {
       alert = {
@@ -250,7 +250,7 @@ export const fakeApi = {
         callId,
         kind: "scam_no_payee",
         createdAt: now,
-        body: `Ploy stopped a likely scam call from ${c.from}. They hung up before giving payment details.`,
+        body: `ploy stopped a likely scam call from ${c.from}. They hung up before giving payment details.`,
       };
     } else if (c.mode === "message_taken") {
       outcome = "message_taken";

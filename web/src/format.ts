@@ -12,7 +12,7 @@ export const channelLabel: Record<Channel, string> = { sms: "Text", mock: "Test 
 
 export const modeLabel: Record<Mode, string> = {
   screening: "Assistant screening",
-  bait: "Ploy as Maria",
+  bait: "ploy as Maria",
   message_taken: "Message taken",
   trusted: "Contact: passed through",
 };

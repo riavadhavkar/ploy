@@ -141,7 +141,7 @@ export function CallControls() {
       <span className="flex items-center gap-3">
         <span className="flex items-center gap-1.5 text-sm font-medium text-red-700">
           <span className={`inline-block h-2.5 w-2.5 rounded-full bg-red-600 ${v.speaking ? "animate-pulse" : ""}`} />
-          {v.speaking ? "Ploy speaking" : "On call"}
+          {v.speaking ? "ploy speaking" : "On call"}
         </span>
         <button
           onClick={v.hangUp}

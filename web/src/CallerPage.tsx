@@ -100,7 +100,7 @@ export function CallerPage() {
               <div className={`max-w-[80%] rounded-2xl px-3 py-2 ${l.who === "you" ? "bg-neutral-900 text-white" : "border border-neutral-200 bg-neutral-100"}`}>{l.text}</div>
             </div>
           ))}
-          {busy && !ended && <div className="text-sm text-neutral-500">Ploy is answering…</div>}
+          {busy && !ended && <div className="text-sm text-neutral-500">ploy is answering…</div>}
           {ended && <div className="my-3 border-t border-neutral-300 pt-2 text-center text-sm font-semibold text-neutral-600">Call ended</div>}
           {error && <p className="text-sm text-red-700">{error}</p>}
           <div ref={end} />

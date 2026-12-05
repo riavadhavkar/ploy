@@ -6,7 +6,7 @@ import { timeOfDay } from "../format";
 export const speakerStyle: Record<Speaker, { name: string; initial: string; avatar: string; bubble: string }> = {
   caller: { name: "Caller", initial: "C", avatar: "bg-neutral-300 text-neutral-800", bubble: "bg-white border border-neutral-200 text-neutral-900" },
   assistant: { name: "Maria's assistant", initial: "A", avatar: "bg-sky-600 text-white", bubble: "bg-sky-50 border border-sky-200 text-sky-950" },
-  persona: { name: "Ploy as Maria", initial: "M", avatar: "bg-violet-700 text-white", bubble: "bg-violet-700 text-white" },
+  persona: { name: "ploy as Maria", initial: "M", avatar: "bg-violet-700 text-white", bubble: "bg-violet-700 text-white" },
 };
 
 const Divider = ({ children, tone = "plain" }: { children: React.ReactNode; tone?: "plain" | "persona" }) => (
@@ -43,7 +43,7 @@ export function Transcript({ call, typing }: { call: Call; typing: boolean }) {
         return (
           <Fragment key={`${t.at}-${i}`}>
             {i === handoffAt && (
-              <Divider tone="persona">{call.knownScamNumber && handoffAt === 0 ? "Known scam number: Ploy answers as Maria" : "Scam suspected: put through to Ploy as Maria"}</Divider>
+              <Divider tone="persona">{call.knownScamNumber && handoffAt === 0 ? "Known scam number: ploy answers as Maria" : "Scam suspected: put through to ploy as Maria"}</Divider>
             )}
             <div className={`mb-3 flex items-end gap-2 ${right ? "flex-row-reverse" : ""}`}>
               <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${st.avatar}`} title={st.name}>
