@@ -34,3 +34,9 @@ Ambiguous calls made while building, simplest option that keeps the demo working
 
 ## Open questions
 - Photon: the brief says use stable `spectrum-ts`; the design doc and the hackathon rules say Photon 2.0 (`@photon-ai/api`). Flagged to the team; adapter not started.
+
+## scripts/replay.ts
+- Runs with plain `node scripts/replay.ts` (Node 22.6+ strips types), no dependencies, so it works before A's workspace config exists. A's root `demo:replay` can call `npm run seed && node scripts/replay.ts --script scam`.
+- Default `--from`: scam `+16465550187`, legit `+12125550130` (fake numbers matching fake mode). Because these aren't `mock:` numbers, a second scam replay without a seed/reset starts as a known scam number; `demo:replay` seeds first.
+- Server URL: `--base`, else `REPLAY_BASE_URL`, else `http://localhost:$PORT` (default 3001).
+- If a turn returns `ended: true` (legit message taken, or "bye"), the script stops sending and still calls `/end` (idempotent) to print the outcome.
