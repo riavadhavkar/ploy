@@ -37,7 +37,7 @@ function Dashboard() {
   return (
     <div className="flex h-full flex-col bg-neutral-100 text-neutral-900">
       <header className="flex items-center gap-4 border-b border-neutral-200 bg-white px-6 py-3">
-        <h1 className="text-2xl font-bold">Ploy</h1>
+        <h1 className="text-2xl font-bold">ploy</h1>
         <div className="ml-auto flex items-center gap-3">
           {FAKE && <FakeControls />}
           <ResetDemoButton />
