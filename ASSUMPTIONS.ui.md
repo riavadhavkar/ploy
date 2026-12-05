@@ -53,3 +53,14 @@ Ambiguous calls made while building, simplest option that keeps the demo working
 - Tested live at 11:17 with a stand-in handleTurn: two paced replies accepted by Photon on the shared line.
 - Vite allows `*.vercel.run` hosts (`server.allowedHosts`) so the dashboard can be opened through a Vercel sandbox URL.
 - `adapters/index.ts` starts Photon only when its three required env vars are set, passes `handleTurn` in, and stops it on server close. Voice route not registered yet (Phase 3).
+
+## Voice adapter (server/src/adapters/voice.ts), Phase 3
+- ElevenLabs agent uses a Custom LLM at `https://<tunnel>/voice/v1` (we serve `/voice/v1/chat/completions` and `/voice/chat/completions`), OpenAI Chat Completions format, streamed as SSE. Non-streaming JSON is answered too.
+- ElevenLabs sends the whole conversation but no dependable conversation id, so a voice call is keyed by an explicit id if present (`elevenlabs_extra_body`/`custom_llm_extra_body` `conversation_id`, or `user_id`), else by the caller's first line. One live voice call at a time is assumed. `from` is `voice:<id>` (the core skips the known-scam-number check for `voice:`).
+- Only a request with a new caller line calls `handleTurn`; a retry of the same history replays the last answer, so ElevenLabs retries never double a transcript line.
+- Two replies (the handoff) are joined with " ... " into one spoken response, as the doc says.
+- When the core ends the call (take-message or "bye"), we answer with the `end_call` tool and the farewell in its `message`, if the agent offers that tool.
+- Keep-alive SSE comments every second while the core works, so a slow LLM turn doesn't look dead.
+- Phone hang-up: ElevenLabs doesn't tell the custom LLM. `POST /voice/hangup` ends open voice calls (for a post-call webhook, if we set one); otherwise the End call button or the 5-minute idle timer.
+- Optional `VOICE_LLM_SECRET`: if set, requests need `Authorization: Bearer <secret>` (set the same value as the agent's Custom LLM API key). Needs adding to `.env.example` (A owns it).
+- Known gap (core, A): the agent's spoken greeting isn't in the transcript, and the first screening reply re-introduces the assistant ("Hi, this is Maria's assistant...") right after the greeting. The doc's fix is for the voice adapter to add the greeting as the first assistant turn, which needs a core function to append an agent turn.

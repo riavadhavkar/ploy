@@ -1,0 +1,143 @@
+// Phase 3: voice adapter. ElevenLabs Agents calls this as its "Custom LLM" (OpenAI Chat Completions
+// format, streamed back as SSE). Each request's latest caller line goes through the same core as texts:
+// handleTurn("voice", "voice:<id>", text). Ploy's replies are spoken by the ElevenLabs agent.
+//
+// Phone path: caller -> Photon SMS number -> SIP -> ElevenLabs agent -> this route (via a public tunnel).
+// ElevenLabs Custom LLM server URL: https://<tunnel>/voice/v1  (we also accept /voice/chat/completions).
+import { randomBytes } from "node:crypto";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import type { TurnResponse } from "@ploy/shared";
+
+type HandleTurn = (channel: "voice", from: string, text: string, callId?: string) => Promise<TurnResponse>;
+type EndCall = (callId: string, reason: string) => Promise<unknown>;
+
+type ChatMessage = { role: string; content?: string | { type: string; text?: string }[] | null };
+type ChatBody = {
+  messages?: ChatMessage[];
+  model?: string;
+  stream?: boolean;
+  tools?: { type: string; function?: { name?: string } }[];
+  user_id?: string;
+  elevenlabs_extra_body?: Record<string, unknown>;
+  custom_llm_extra_body?: Record<string, unknown>;
+};
+
+type VoiceCall = { callId?: string; from: string; userTurns: number; lastReply: string; ended: boolean };
+
+// Spoken between the handoff line and Maria picking up.
+const HANDOFF_PAUSE = " ... ";
+const MAX_CALLS = 200;
+
+const textOf = (m?: ChatMessage) =>
+  !m?.content ? "" : typeof m.content === "string" ? m.content : m.content.map((p) => p.text ?? "").join(" ");
+
+export function registerVoiceRoute(app: FastifyInstance, deps: { handleTurn: HandleTurn; endCall: EndCall; secret?: string }) {
+  // ElevenLabs sends the whole conversation every time but no reliable conversation id, so a call is
+  // keyed by an explicit id when one is sent, else by the caller's first line (one live voice call at a
+  // time is the demo case).
+  const calls = new Map<string, VoiceCall>();
+
+  async function completions(req: FastifyRequest, reply: FastifyReply) {
+    if (deps.secret && req.headers.authorization !== `Bearer ${deps.secret}`) {
+      return reply.code(401).send({ error: "unauthorized" });
+    }
+    const body = (req.body ?? {}) as ChatBody;
+    const messages = body.messages ?? [];
+    const userMsgs = messages.filter((m) => m.role === "user");
+    const text = textOf(userMsgs.at(-1)).trim();
+    const canEnd = !!body.tools?.some((t) => t.function?.name === "end_call");
+
+    const extra = { ...body.custom_llm_extra_body, ...body.elevenlabs_extra_body };
+    const explicitId = [extra.conversation_id, extra.conversationId, extra.UUID, body.user_id].find((v) => typeof v === "string") as string | undefined;
+    const key = explicitId ? `id:${explicitId}` : `first:${textOf(userMsgs[0]).trim().toLowerCase()}`;
+
+    let call = calls.get(key);
+    if (!call) {
+      call = { from: `voice:${explicitId ?? randomBytes(4).toString("hex")}`, userTurns: 0, lastReply: "", ended: false };
+      calls.set(key, call);
+      if (calls.size > MAX_CALLS) calls.delete(calls.keys().next().value as string);
+    }
+
+    const streaming = body.stream !== false;
+    const id = `chatcmpl-${randomBytes(6).toString("hex")}`;
+    const created = Math.floor(Date.now() / 1000);
+    const model = body.model ?? "ploy";
+
+    // Streaming: open the SSE response first and send keep-alive comments while the core works,
+    // so a slow LLM turn doesn't look like a dead connection.
+    let ping: ReturnType<typeof setInterval> | undefined;
+    if (streaming) {
+      reply.hijack();
+      reply.raw.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", Connection: "keep-alive" });
+      reply.raw.write(": ploy\n\n");
+      ping = setInterval(() => reply.raw.write(": keep-alive\n\n"), 1000);
+    }
+
+    let spoken = call.lastReply;
+    let hangUp = call.ended;
+    try {
+      // Only a new caller line goes to the core; a retry of the same request replays the last answer.
+      if (text && userMsgs.length > call.userTurns && !call.ended) {
+        call.userTurns = userMsgs.length;
+        const res = await deps.handleTurn("voice", call.from, text, call.callId);
+        call.callId = res.callId;
+        spoken = res.replies.join(HANDOFF_PAUSE);
+        call.lastReply = spoken;
+        if (res.ended) call.ended = hangUp = true;
+        req.log.info(`[voice] turn ${call.userTurns} on ${call.from} -> ${res.replies.length} replies${res.ended ? " (call ended)" : ""}`);
+      }
+    } catch (error) {
+      req.log.error(`[voice] handleTurn failed: ${(error as Error).message}`);
+      spoken = "Sorry, could you say that again?";
+    } finally {
+      if (ping) clearInterval(ping);
+    }
+
+    const endTool = hangUp && canEnd;
+    const endArgs = JSON.stringify({ reason: "Ploy ended the call", ...(spoken ? { message: spoken } : {}) });
+
+    if (!streaming) {
+      return reply.send({
+        id,
+        object: "chat.completion",
+        created,
+        model,
+        choices: [
+          {
+            index: 0,
+            message: endTool
+              ? { role: "assistant", content: null, tool_calls: [{ id: `call_${id}`, type: "function", function: { name: "end_call", arguments: endArgs } }] }
+              : { role: "assistant", content: spoken },
+            finish_reason: endTool ? "tool_calls" : "stop",
+          },
+        ],
+      });
+    }
+
+    const out = reply.raw;
+    const chunk = (delta: object, finish: string | null) =>
+      out.write(`data: ${JSON.stringify({ id, object: "chat.completion.chunk", created, model, choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`);
+    if (endTool) {
+      // The farewell goes in end_call's message so it is spoken before hanging up.
+      chunk({ role: "assistant", tool_calls: [{ index: 0, id: `call_${id}`, type: "function", function: { name: "end_call", arguments: endArgs } }] }, null);
+      chunk({}, "tool_calls");
+    } else {
+      chunk({ role: "assistant", content: spoken }, null);
+      chunk({}, "stop");
+    }
+    out.end("data: [DONE]\n\n");
+  }
+
+  for (const path of ["/voice/v1/chat/completions", "/voice/chat/completions"]) app.post(path, completions);
+
+  // Optional: point an ElevenLabs post-call webhook (or anything) here to end the call when the phone hangs up.
+  // Without it, the dashboard's End call button or the 5-minute idle timer ends the call.
+  app.post("/voice/hangup", async (req, reply) => {
+    if (deps.secret && req.headers.authorization !== `Bearer ${deps.secret}`) return reply.code(401).send({ error: "unauthorized" });
+    const ids = new Set([...calls.values()].filter((c) => c.callId && !c.ended).map((c) => c.callId!));
+    for (const c of calls.values()) c.ended = true;
+    await Promise.all([...ids].map((cid) => deps.endCall(cid, "voice_hangup")));
+    req.log.info(`[voice] hangup: ended ${ids.size} call(s)`);
+    return { ok: true, ended: ids.size };
+  });
+}
