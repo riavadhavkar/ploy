@@ -19,16 +19,20 @@ export function ScamMeter({ call }: { call: Call }) {
     );
   }
   const a = call.analysis;
-  const score = Math.round(call.maxScore * 100);
+  // A known scam number is a scam before anyone speaks: the score never shows below the 80 threshold.
+  const known = call.knownScamNumber;
+  const score = Math.round((known ? Math.max(call.maxScore, 0.8) : call.maxScore) * 100);
+  const scored = !!a || known;
+  const reasons = [...(known ? ["This number was caught in an earlier scam call"] : []), ...(a?.reasons ?? [])];
   const v = verdict(score);
   return (
     <div>
       <div className="flex items-center justify-between">
         <Label>Scam check</Label>
-        {a && <span className={`rounded-full px-3 py-0.5 text-sm font-bold ${v.badge}`}>{v.word}</span>}
+        {scored && <span className={`rounded-full px-3 py-0.5 text-sm font-bold ${v.badge}`}>{v.word}</span>}
       </div>
       <div className="mt-1 flex items-baseline gap-2">
-        <span className={`text-5xl font-bold tabular-nums ${a ? v.text : "text-neutral-400"}`}>{a ? score : "–"}</span>
+        <span className={`text-5xl font-bold tabular-nums ${scored ? v.text : "text-neutral-400"}`}>{scored ? score : "–"}</span>
         <span className="text-neutral-500">/ 100 scam score</span>
       </div>
       <div className="relative mt-3">
@@ -37,7 +41,7 @@ export function ScamMeter({ call }: { call: Call }) {
           <div className="w-[30%] bg-amber-100" />
           <div className="w-[20%] bg-red-100" />
         </div>
-        <div className={`absolute top-0 h-3 rounded-full transition-all duration-500 ${v.bar}`} style={{ width: `${a ? Math.max(score, 2) : 0}%` }} />
+        <div className={`absolute top-0 h-3 rounded-full transition-all duration-500 ${v.bar}`} style={{ width: `${scored ? Math.max(score, 2) : 0}%` }} />
         <div className="absolute -top-1 h-5 w-0.5 bg-neutral-900" style={{ left: "80%" }} />
       </div>
       <div className="mt-1 flex justify-between text-xs text-neutral-500">
@@ -45,14 +49,16 @@ export function ScamMeter({ call }: { call: Call }) {
         <span className="pl-[25%]">Suspicious</span>
         <span>At 80, ploy takes over as Maria</span>
       </div>
-      {a ? (
+      {scored ? (
         <div className="mt-4">
-          <div className="text-lg font-bold">{scamTypeLabel[a.scamType]}</div>
-          {a.reasons.length > 0 && (
+          <div className="text-lg font-bold">
+            {known && (!a || a.scamType === "none" || a.scamType === "unknown") ? "Known scam caller" : a && scamTypeLabel[a.scamType]}
+          </div>
+          {reasons.length > 0 && (
             <>
               <div className="mt-2 text-sm font-semibold text-neutral-500">Why ploy thinks so</div>
               <ul className="mt-1 flex flex-col gap-1">
-                {a.reasons.map((r) => (
+                {reasons.map((r) => (
                   <li key={r} className="flex gap-2 text-base">
                     <span className={`mt-2 inline-block h-1.5 w-1.5 shrink-0 rounded-full ${v.bar}`} />
                     {r}

@@ -66,10 +66,10 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
       const known = !!caller && bundles.current.some((b) => b.call.from === caller && !!b.call.endedAt && b.call.mode === "bait");
       // Sent to Ploy's server with every turn: a fresh session id, plus the caller's number.
       const extra = { session: crypto.randomUUID(), ...(caller ? { caller, known } : {}) };
-      // A known scam number skips the assistant: Maria picks up herself, in her own voice.
-      const overrides = known
-        ? { agent: { firstMessage: "Hello?" }, ...(cfg.mariaVoiceId ? { tts: { voiceId: cfg.mariaVoiceId } } : {}) }
-        : undefined;
+      // The agent has no opening line: it waits for the caller to speak, and every reply (assistant or
+      // Maria) comes from Ploy's server, so it all lands in the transcript. A known scam number skips the
+      // assistant, so that session speaks in Maria's voice from the first reply.
+      const overrides = known && cfg.mariaVoiceId ? { tts: { voiceId: cfg.mariaVoiceId } } : undefined;
       const callbacks = {
         onConnect: () => setStatus("live"),
         onDisconnect: () => {
