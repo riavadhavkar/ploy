@@ -29,6 +29,9 @@ export const TAKE_MESSAGE_LINE =
   "Thank you. Maria can't come to the phone right now, but I'll pass your message along. Goodbye.";
 
 const BAIT_THRESHOLD = 0.8;
+// Maria hangs up after this many lines even without payment details (code theft, remote access,
+// a caller who never names a payee), so a bait call can't run forever.
+const MAX_MARIA_LINES = 3;
 const REPLY_TIMEOUT_MS = 15_000;
 const MAX_CLAIM_CHECKS = 2;
 
@@ -170,8 +173,9 @@ async function runTurn(channel: Channel, from: string, text: string, callId?: st
         await say("assistant", await (early ?? safeReply("screening", () => screeningReply(call.transcript))));
       }
     } else if (call.mode === "bait") {
-      if (hasPaymentDetails(call.analysis)) {
-        // Payment method, payee and amount are in: nothing more to get, so Maria hangs up.
+      const mariaLines = call.transcript.filter((t) => t.speaker === "persona").length;
+      if (hasPaymentDetails(call.analysis) || mariaLines >= MAX_MARIA_LINES) {
+        // The payment details are in, or Maria has stalled long enough: she hangs up.
         await say("persona", BAIT_GOODBYE_LINE);
         endAfter = true;
       } else {
@@ -192,13 +196,17 @@ async function runTurn(channel: Channel, from: string, text: string, callId?: st
     });
   }
 
-  if (endAfter) await endCallNow(id, call.mode === "bait" ? "payment details collected" : "message taken");
+  if (endAfter) await endCallNow(id, call.mode === "bait" ? "Maria hung up" : "message taken");
   return { callId: cid, replies: out.map((r) => r.text), ended: endAfter };
 }
 
+// Methods with no account to hold: the method and amount are all there is to get.
+const NO_PAYEE_METHODS = new Set(["giftcard", "cash_courier"]);
+
 function hasPaymentDetails(analysis?: Extraction): boolean {
   const ex = analysis?.extracted;
-  return !!ex?.paymentMethod && !!ex.payeeHandle && ex.amount !== undefined && ex.amount !== null;
+  if (!ex?.paymentMethod || ex.amount === undefined || ex.amount === null) return false;
+  return NO_PAYEE_METHODS.has(ex.paymentMethod) || !!ex.payeeHandle;
 }
 
 async function findOrOpen(channel: Channel, from: string, callId?: string): Promise<WithId<CallDoc>> {

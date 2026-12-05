@@ -37,8 +37,8 @@ export function holdReason(call: CallDoc, method: HoldMethod): string {
   return `Score ${call.maxScore.toFixed(2)}: ${type}, asked to move money to ${METHOD_TARGET[method]}`;
 }
 
-function money(n?: number) {
-  return n === undefined ? undefined : `$${n.toLocaleString("en-US")}`;
+function money(n?: number | null) {
+  return n == null ? undefined : `$${n.toLocaleString("en-US")}`;
 }
 
 function lines(entries: [string, string | undefined][]) {
@@ -80,9 +80,27 @@ export function scamBlockedAlert(call: CallDoc): string {
   return `Ploy stopped a scam call from ${call.from}${org}.${ask} Payments to that account are now on hold. A fraud report is ready for you to review.`;
 }
 
+const METHOD_PHRASE: Record<PaymentMethod, string> = {
+  cashapp: "by Cash App",
+  zelle: "by Zelle",
+  venmo: "by Venmo",
+  giftcard: "in gift cards",
+  crypto: "in crypto",
+  wire: "by wire transfer",
+  cash_courier: "in cash to a courier",
+  other: "",
+};
+
 export function scamNoPayeeAlert(call: CallDoc): string {
-  const org = call.analysis?.extracted.claimedOrganization;
-  return `Ploy stopped a likely scam call from ${call.from}${org ? ` pretending to be ${org}` : ""}. They hung up before giving payment details.`;
+  const ex = call.analysis?.extracted;
+  const org = ex?.claimedOrganization ? ` pretending to be ${ex.claimedOrganization}` : "";
+  const amount = money(ex?.amount);
+  const how = ex?.paymentMethod ? METHOD_PHRASE[ex.paymentMethod] : "";
+  const ask =
+    amount || how
+      ? ` They asked you to pay ${[amount, how].filter(Boolean).join(" ")}. Nothing was sent.`
+      : " Nothing was sent or shared.";
+  return `Ploy stopped a scam call from ${call.from}${org}.${ask} A fraud report is ready for you to review.`;
 }
 
 export function messageAlert(call: CallDoc): string {

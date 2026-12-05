@@ -85,7 +85,9 @@ export async function endCallNow(id: ObjectId, reason: string): Promise<Outcome 
     report = await insertReport(callId, fraudReportBody(call), now);
     alert = await insertAlert(callId, "scam_blocked", scamBlockedAlert(call), now);
   } else if (call.mode === "bait") {
+    // A scam with no payee to hold (gift cards, cash courier, asking for codes): still a report and an alert.
     outcome = "hung_up";
+    report = await insertReport(callId, fraudReportBody(call), now);
     alert = await insertAlert(callId, "scam_no_payee", scamNoPayeeAlert(call), now);
   } else if (call.mode === "message_taken") {
     outcome = "message_taken";

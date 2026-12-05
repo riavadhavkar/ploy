@@ -12,13 +12,21 @@ function generate(system: string, transcript: Turn[], instruction: string): Prom
   });
 }
 
-export function screeningReply(transcript: Turn[]): Promise<string> {
-  if (fakeLlm()) return Promise.resolve(fakeReply("screening", !transcript.some((t) => t.speaker === "assistant")));
-  return generate(
+// "Hi, this is Maria's assistant." (and variants) at the start of a reply.
+const INTRO = /^\s*(hi|hello)?[,.!]?\s*(this is|i'm|i am)\s+maria['’]s (call )?assistant[.,!]?\s*/i;
+
+export async function screeningReply(transcript: Turn[]): Promise<string> {
+  const introduced = transcript.some((t) => t.speaker === "assistant");
+  if (fakeLlm()) return fakeReply("screening", !introduced);
+  const text = await generate(
     loadPrompt("screen"),
     transcript,
     "Write only the assistant's next line, with no speaker label.",
   );
+  // The prompt says to introduce only once; enforce it, since a repeated intro sounds broken.
+  if (!introduced) return text;
+  const rest = text.replace(INTRO, "").trim();
+  return rest ? rest[0].toUpperCase() + rest.slice(1) : text;
 }
 
 const ASK_ORDER: [keyof Extraction["extracted"], string][] = [

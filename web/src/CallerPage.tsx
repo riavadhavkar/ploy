@@ -6,7 +6,11 @@ import { api } from "./api";
 type Line = { who: "you" | "ploy"; text: string };
 
 const SCRIPTS: Record<string, string[]> = {
-  "Scam call": [
+  "Legit call": [
+    "Hi, this is CVS Pharmacy calling for Maria Lopez.",
+    "Just letting her know her prescription is ready for pickup at the Queens Boulevard store. No need to call back.",
+  ],
+  "Fake bank fraud dept (Cash App)": [
     "Hello, this is Kevin from the Harborview Bank fraud department. Is this Maria Lopez?",
     "We've detected suspicious charges on Maria's account, $1,800 at an online store. It's urgent, I need to speak with her.",
     "Her account will be frozen in 30 minutes unless she moves her savings to a secure account. Don't tell anyone, the fraud may be someone she knows.",
@@ -14,9 +18,34 @@ const SCRIPTS: Record<string, string[]> = {
     "The cashtag is $HarborviewSecure. H-A-R-B-O-R-V-I-E-W, Secure.",
     "Yes, that's right. Send it now and stay on the line.",
   ],
-  "Legit call": [
-    "Hi, this is CVS Pharmacy calling for Maria Lopez.",
-    "Just letting her know her prescription is ready for pickup at the Queens Boulevard store. No need to call back.",
+  // Other scam types (same lines as scripts/replay.ts and DEMO_SCRIPTS.md).
+  "Grandparent bail (Zelle)": [
+    "Grandma? It's me, your grandson. I'm in trouble.",
+    "I got arrested after a car accident and I need $3,000 for bail. Please don't tell Mom and Dad.",
+    "My lawyer says you can send it by Zelle to bail.services@protonmail.com, it has to be today.",
+    "Yes, $3,000 to bail.services@protonmail.com. Please hurry, Grandma.",
+  ],
+  "Fake IRS (Bitcoin)": [
+    "This is Officer Daniel Brooks with the IRS. Maria Lopez has unpaid back taxes.",
+    "There is a warrant for her arrest unless she pays $4,500 today.",
+    "She needs to pay with Bitcoin at a Bitcoin ATM. I'll give you the wallet address.",
+    "The wallet is bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh. Send $4,500.",
+    "Yes, that's the address. Do it now or the police will come today.",
+  ],
+  "Fake tech support (gift cards)": [
+    "Hello, this is Microsoft technical support. We detected a virus on Maria's computer.",
+    "Her computer is sending her bank information to hackers right now. I need her to install a program so I can fix it.",
+    "Go to anydesk dot com and read me the code on the screen. Then you'll need to pay the $499 security fee.",
+    "Buy Google Play gift cards for $499 and read me the card numbers.",
+    "Yes, $499 in Google Play cards. Go to the store now and stay on the line.",
+  ],
+  "Read me the code (no money)": [
+    "Hi, this is Harborview Bank security. We saw a login attempt on Maria's account.",
+    "To lock the account we sent her a six digit code by text. I need her to read it back to me.",
+    "It's urgent, the hacker is in her account right now. Just read me the code.",
+    "Check your phone, Maria. The text from Harborview has six numbers. Read them to me.",
+    "Ma'am, every minute you wait they take more money. What does the text say?",
+    "Just read me the code, please, it's for your protection.",
   ],
 };
 
@@ -31,6 +60,7 @@ export function CallerPage() {
   const [ended, setEnded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  const [scriptName, setScriptName] = useState(Object.keys(SCRIPTS)[0]);
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => end.current?.scrollIntoView({ block: "end" }), [lines.length, busy, ended]);
 
@@ -109,16 +139,18 @@ export function CallerPage() {
         {!ended && (
           <details className="border-t border-neutral-200 px-4 py-2 text-sm">
             <summary className="cursor-pointer text-neutral-600">Script lines</summary>
-            {Object.entries(SCRIPTS).map(([name, script]) => (
-              <div key={name} className="mt-2">
-                <div className="font-semibold">{name}</div>
-                {script.map((s) => (
-                  <button key={s} onClick={() => setText(s)} className="mt-1 block w-full truncate rounded border border-neutral-200 px-2 py-1 text-left hover:bg-neutral-50">
-                    {s}
-                  </button>
-                ))}
-              </div>
-            ))}
+            <select value={scriptName} onChange={(e) => setScriptName(e.target.value)} className="mt-2 w-full rounded border border-neutral-300 px-2 py-1">
+              {Object.keys(SCRIPTS).map((name) => (
+                <option key={name}>{name}</option>
+              ))}
+            </select>
+            <div className="mt-1 max-h-40 overflow-y-auto">
+              {SCRIPTS[scriptName].map((s) => (
+                <button key={s} onClick={() => setText(s)} className="mt-1 block w-full truncate rounded border border-neutral-200 px-2 py-1 text-left hover:bg-neutral-50">
+                  {s}
+                </button>
+              ))}
+            </div>
           </details>
         )}
 
