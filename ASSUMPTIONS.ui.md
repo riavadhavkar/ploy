@@ -1,0 +1,36 @@
+# Slice B (UI and adapters): assumptions
+
+Ambiguous calls made while building, simplest option that keeps the demo working.
+
+## Contracts
+- Until `packages/shared` lands, `web/src/fakeTypes.ts` mirrors the doc's types exactly, plus HTTP and Socket.IO payload types (`CallBundle`, `TurnResponse`, `ServerEvents`, ...). Will switch to shared imports and delete the file once A pushes.
+- `call:started` carries no timestamps, so the dashboard uses the browser clock for `startedAt`/`lastTurnAt` until the next `GET /api/calls` replaces it. Same for `endedAt` on `call:ended`.
+- Events for a call the dashboard doesn't know trigger a `GET /api/calls` resync (covers opening the page mid-call).
+- `turn:new` is de-duplicated by `at` + `speaker` + `text`, `evidence:new` by `claim`, so a reload racing an event can't double a line.
+- `web/` has its own `package-lock.json` for now; it goes away once A's root workspace config lands.
+
+## Dashboard
+- Layout follows `design/scam-live.png` (only the live mockup exists; there is no `scam-ended.png` yet). Result cards and the Cash App test sit under the transcript in the center column.
+- Channel labels in the call list: `sms` = "Text", `mock` = "Test line", `voice` = "Voice".
+- Caller display: `+1XXXXXXXXXX` as `(XXX) XXX-XXXX`; `mock:<label>` as "Test caller (<label>)"; `voice:*` as "Web voice call"; emails as-is; contacts show `contactName`.
+- Auto-select: every `call:started` selects the new call; on load/reconnect the newest call is selected unless the current selection still exists.
+- Handoff divider "Put through to Ploy as Maria" goes before the first `persona` turn. A "Call ended" divider closes ended transcripts.
+- Typing indicator label follows the current mode ("Ploy as Maria" in bait, "Assistant" otherwise).
+- Scam meter: red only at or above the 0.8 threshold, gray below. Trusted calls show "Saved contact... no AI" instead of a meter.
+- Payee link heading counts `linked` items and says "reports" (the seed only has network reports).
+- "Why" lines: hold card uses `hold.reason`; the report and alert cards use fixed explanatory text (the API gives no reason field for them).
+- Cash App test is prefilled from the latest hold, held or released, so a released hold can demo `SENT`. Hidden until a hold exists. Amount fixed at $2,000.
+- Reset demo confirms inline ("Clear all calls and holds? Yes, reset / Cancel"), no browser dialog. State clears on the `demo:reset` event, not on the HTTP response.
+- End call, Release hold and Approve show inline errors if the request fails; End call relies on the `call:ended` event to update.
+
+## Fake mode (`VITE_FAKE=1`, `npm run dev:fake` in `web/`)
+- Auto-plays the legit call, then the scam call, once on load; header buttons replay either. The scam call ends itself 4s after the last line, like `replay.ts`.
+- Fake numbers: scam `+16465550187`, legit `+12125550130`; linked reports from `+17185550142` (Nov 27) and `+13475550199` (Nov 29), matching the mockup.
+- Assistant replies between scam turns 1-3 and the persona lines are invented to look realistic; the real ones come from the server's prompts.
+
+## /caller page
+- Always posts to `POST /api/call/new/turn` (as the brief says) with `from = mock:<label>`, default `mock:caller-page`, editable before the call starts. The core finds the open call by `from`.
+- Multiple replies are shown 1.5s apart. Script lines from the doc are one tap away under "Script lines" for the live fallback.
+
+## Open questions
+- Photon: the brief says use stable `spectrum-ts`; the design doc and the hackathon rules say Photon 2.0 (`@photon-ai/api`). Flagged to the team; adapter not started.
