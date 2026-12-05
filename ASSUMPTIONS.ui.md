@@ -51,3 +51,4 @@ Ambiguous calls made while building, simplest option that keeps the demo working
 - The first reply is threaded to the caller's message (`parentMessageId`), later ones are plain sends. Idempotency key `reply:<message id>:<index>`.
 - If one event fails, it's logged and the stream moves past it rather than stalling the call.
 - Tested live at 11:17 with a stand-in handleTurn: two paced replies accepted by Photon on the shared line.
+- Vite allows `*.vercel.run` hosts (`server.allowedHosts`) so the dashboard can be opened through a Vercel sandbox URL.

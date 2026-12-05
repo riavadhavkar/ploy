@@ -7,6 +7,8 @@ export default defineConfig({
   server: {
     host: true,
     port: 5173,
+    // Allow opening the dev server through Vercel sandbox URLs (*.vercel.run).
+    allowedHosts: [".vercel.run"],
     proxy: {
       "/api": "http://localhost:3001",
       "/socket.io": { target: "http://localhost:3001", ws: true },
