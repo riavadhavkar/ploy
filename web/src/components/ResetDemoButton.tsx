@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { api } from "../api";
+import { IconReset } from "./icons";
 
 export function ResetDemoButton() {
   const [confirming, setConfirming] = useState(false);
@@ -21,8 +22,13 @@ export function ResetDemoButton() {
 
   if (!confirming)
     return (
-      <button onClick={() => setConfirming(true)} className="text-neutral-500 underline hover:text-neutral-800">
-        Reset demo
+      <button
+        onClick={() => setConfirming(true)}
+        aria-label="Reset demo"
+        title="Reset demo"
+        className="flex h-10 w-10 items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
+      >
+        <IconReset size={20} />
       </button>
     );
   return (

@@ -62,9 +62,7 @@ export function ScamMeter({ call }: { call: Call }) {
             </>
           )}
         </div>
-      ) : (
-        <p className="mt-3 text-neutral-500">Ploy scores the call after the caller's first line.</p>
-      )}
+      ) : null}
     </div>
   );
 }

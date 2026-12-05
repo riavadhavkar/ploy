@@ -1,18 +1,34 @@
 // "Call Maria's line": a browser voice call to the ElevenLabs agent, whose Custom LLM is Ploy's
 // /voice/v1 route. Every spoken line goes through the same core as texts and shows up live here.
-import { useEffect, useRef, useState } from "react";
+// The session lives in a provider so the call controls can move (idle screen -> call header) without
+// unmounting the session.
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Conversation } from "@elevenlabs/client";
 import { api } from "../api";
 import { useStore } from "../store";
+import { IconPhone, IconPhoneOff } from "./icons";
 
 type Session = Awaited<ReturnType<typeof Conversation.startSession>>;
 type Status = "idle" | "starting" | "live" | "ending";
 type SessionInfo = { signedUrl?: string; agentId?: string; knownScamCaller?: string; mariaVoiceId?: string; error?: string };
 // "new": an unknown caller, screened by the assistant (demo cases 1 and 2).
 // "known": the call comes from a number already flagged in the database, so Maria answers (case 3).
-type CallAs = "new" | "known";
+export type CallAs = "new" | "known";
 
-export function VoiceCallButton() {
+type Voice = {
+  status: Status;
+  speaking: boolean;
+  error?: string;
+  callAs: CallAs;
+  setCallAs: (v: CallAs) => void;
+  start: () => Promise<void>;
+  hangUp: () => Promise<void>;
+};
+
+const Ctx = createContext<Voice | null>(null);
+export const useVoice = () => useContext(Ctx);
+
+export function VoiceProvider({ children }: { children: ReactNode }) {
   const { state } = useStore();
   const [status, setStatus] = useState<Status>("idle");
   const [speaking, setSpeaking] = useState(false);
@@ -70,37 +86,86 @@ export function VoiceCallButton() {
     await session.current?.endSession();
   };
 
+  return <Ctx.Provider value={{ status, speaking, error, callAs, setCallAs, start, hangUp }}>{children}</Ctx.Provider>;
+}
+
+const CallerChoice = ({ v }: { v: Voice }) => (
+  <div className="inline-flex rounded-full border border-neutral-300 bg-white p-1 text-sm" role="radiogroup" aria-label="Call from">
+    {(
+      [
+        ["new", "New number"],
+        ["known", "Known scam number"],
+      ] as const
+    ).map(([value, label]) => (
+      <button
+        key={value}
+        role="radio"
+        aria-checked={v.callAs === value}
+        onClick={() => v.setCallAs(value)}
+        className={`rounded-full px-3 py-1 font-medium ${v.callAs === value ? "bg-neutral-900 text-white" : "text-neutral-600 hover:text-neutral-900"}`}
+      >
+        {label}
+      </button>
+    ))}
+  </div>
+);
+
+/** Big centred phone button for the idle screen. */
+export function StartCallHero() {
+  const v = useVoice();
+  if (!v) return null;
+  const busy = v.status !== "idle";
   return (
-    <span className="flex items-center gap-2 text-sm">
-      {status === "idle" && (
-        <select
-          value={callAs}
-          onChange={(e) => setCallAs(e.target.value as CallAs)}
-          aria-label="Call from"
-          className="rounded-md border border-neutral-300 px-2 py-1.5"
+    <div className="flex flex-col items-center gap-4">
+      <button
+        onClick={v.start}
+        disabled={busy}
+        aria-label="Call Maria's line"
+        className="flex h-28 w-28 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg transition hover:scale-105 hover:bg-emerald-700 disabled:animate-pulse disabled:opacity-70"
+      >
+        <IconPhone size={48} />
+      </button>
+      <div className="text-xl font-semibold">{v.status === "starting" ? "Calling…" : "Call Maria's line"}</div>
+      {v.status === "idle" && <CallerChoice v={v} />}
+      {v.error && <p className="max-w-md text-center text-sm text-red-700">{v.error}</p>}
+    </div>
+  );
+}
+
+/** Compact call controls for the call header: live status + hang up, or a phone button for a new call. */
+export function CallControls() {
+  const v = useVoice();
+  if (!v) return null;
+  if (v.status === "live" || v.status === "ending")
+    return (
+      <span className="flex items-center gap-3">
+        <span className="flex items-center gap-1.5 text-sm font-medium text-red-700">
+          <span className={`inline-block h-2.5 w-2.5 rounded-full bg-red-600 ${v.speaking ? "animate-pulse" : ""}`} />
+          {v.speaking ? "Ploy speaking" : "On call"}
+        </span>
+        <button
+          onClick={v.hangUp}
+          disabled={v.status === "ending"}
+          aria-label="Hang up"
+          title="Hang up"
+          className="flex h-11 w-11 items-center justify-center rounded-full bg-red-600 text-white hover:bg-red-700 disabled:opacity-60"
         >
-          <option value="new">From a new number</option>
-          <option value="known">From a known scam number</option>
-        </select>
-      )}
-      {status === "idle" && (
-        <button onClick={start} className="rounded-md border-2 border-neutral-900 px-3 py-1.5 font-semibold hover:bg-neutral-50">
-          Call Maria's line
+          <IconPhoneOff size={22} />
         </button>
-      )}
-      {status === "starting" && <span className="text-neutral-600">Calling…</span>}
-      {(status === "live" || status === "ending") && (
-        <>
-          <span className="flex items-center gap-1.5 font-medium text-red-700">
-            <span className={`inline-block h-2.5 w-2.5 rounded-full bg-red-700 ${speaking ? "animate-pulse" : ""}`} />
-            {speaking ? "Ploy speaking" : "On call"}
-          </span>
-          <button onClick={hangUp} disabled={status === "ending"} className="rounded-md bg-red-700 px-3 py-1.5 font-semibold text-white hover:bg-red-800 disabled:opacity-60">
-            Hang up
-          </button>
-        </>
-      )}
-      {error && <span className="max-w-xs truncate text-red-700" title={error}>{error}</span>}
+      </span>
+    );
+  return (
+    <span className="flex items-center gap-2">
+      {v.status === "idle" && <CallerChoice v={v} />}
+      <button
+        onClick={v.start}
+        disabled={v.status !== "idle"}
+        aria-label="Call Maria's line"
+        title="Call Maria's line"
+        className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-600 text-white hover:bg-emerald-700 disabled:animate-pulse disabled:opacity-70"
+      >
+        <IconPhone size={22} />
+      </button>
     </span>
   );
 }

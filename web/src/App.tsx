@@ -2,13 +2,12 @@ import { CallerPage } from "./CallerPage";
 import DesignApp from "./design/App";
 import { CallHeader } from "./components/CallHeader";
 import { CallProgress } from "./components/CallProgress";
-import { CallList } from "./components/CallList";
 import { CashAppTestButton } from "./components/CashAppTestButton";
 import { DetailsPanel } from "./components/DetailsPanel";
 import { ResetDemoButton } from "./components/ResetDemoButton";
 import { ResultCards } from "./components/ResultCards";
 import { ScamMeter } from "./components/ScamMeter";
-import { VoiceCallButton } from "./components/VoiceCallButton";
+import { StartCallHero, VoiceProvider } from "./components/VoiceCallButton";
 import { Transcript } from "./components/Transcript";
 import { Panel } from "./components/ui";
 import { FAKE, playScript } from "./fakeEvents";
@@ -28,49 +27,44 @@ function FakeControls() {
   );
 }
 
+// Earlier calls (like the seeded one from last week) stay in the database for matching, but the
+// screen only shows a call from the last few hours; otherwise it shows the big call button.
+const RECENT_MS = 6 * 60 * 60 * 1000;
+
 function Dashboard() {
   const { state, selected } = useStore();
+  const current = selected && Date.now() - Date.parse(selected.call.startedAt) < RECENT_MS ? selected : undefined;
   return (
     <div className="flex h-full flex-col bg-neutral-100 text-neutral-900">
       <header className="flex items-center gap-4 border-b border-neutral-200 bg-white px-6 py-3">
-        <div>
-          <h1 className="text-2xl font-bold">Ploy</h1>
-          <div className="text-sm text-neutral-500">Screens Maria's calls. Talks to scammers as Maria. Blocks the payee, not the number.</div>
-        </div>
-        <div className="ml-auto flex items-center gap-5">
+        <h1 className="text-2xl font-bold">Ploy</h1>
+        <div className="ml-auto flex items-center gap-3">
           {FAKE && <FakeControls />}
-          {!FAKE && <VoiceCallButton />}
           <ResetDemoButton />
         </div>
       </header>
-      <main className="grid min-h-0 flex-1 grid-cols-[minmax(240px,300px)_1fr_minmax(320px,420px)] gap-4 p-4">
-        <CallList />
-        <Panel className="flex min-h-0 flex-col">
-          {selected ? (
+      <main className="min-h-0 flex-1 p-4">
+        <Panel className="flex h-full min-h-0 flex-col">
+          {current ? (
             <>
-              <CallHeader call={selected.call} />
-              <CallProgress bundle={selected} />
-              <Transcript call={selected.call} typing={!!state.typing[selected.call.id]} />
-              <ResultCards key={selected.call.id} bundle={selected} />
-              <CashAppTestButton />
+              <CallHeader call={current.call} />
+              <CallProgress bundle={current} />
+              <div className="mt-4 grid min-h-0 flex-1 grid-cols-[1fr_minmax(320px,400px)] border-t border-neutral-200">
+                <div className="flex min-h-0 flex-col">
+                  <Transcript call={current.call} typing={!!state.typing[current.call.id]} />
+                  <ResultCards key={current.call.id} bundle={current} />
+                  <CashAppTestButton />
+                </div>
+                <aside className="flex min-h-0 flex-col gap-4 overflow-y-auto border-l border-neutral-200 p-5">
+                  <ScamMeter call={current.call} />
+                  <DetailsPanel call={current.call} />
+                </aside>
+              </div>
             </>
           ) : (
-            <div className="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center">
-              <div className="text-xl font-semibold">Waiting for a call to Maria</div>
-              <p className="max-w-md text-neutral-500">
-                When someone calls or texts Maria, the live transcript shows here. Her assistant screens the call; if it's a scam, Ploy takes over as Maria to find out where the money would go.
-              </p>
+            <div className="flex flex-1 items-center justify-center p-8">
+              {FAKE ? <p className="text-lg text-neutral-500">Play a fake call from the top right.</p> : <StartCallHero />}
             </div>
-          )}
-        </Panel>
-        <Panel className="min-h-0 overflow-y-auto p-5">
-          {selected ? (
-            <div className="flex flex-col gap-4">
-              <ScamMeter call={selected.call} />
-              <DetailsPanel call={selected.call} />
-            </div>
-          ) : (
-            <p className="text-neutral-500">The scam check and what the caller wants appear here during the call.</p>
           )}
         </Panel>
       </main>
@@ -84,7 +78,9 @@ export default function App() {
   if (path === "/design") return <DesignApp />;
   return (
     <StoreProvider>
-      <Dashboard />
+      <VoiceProvider>
+        <Dashboard />
+      </VoiceProvider>
     </StoreProvider>
   );
 }
