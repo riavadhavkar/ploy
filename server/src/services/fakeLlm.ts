@@ -34,6 +34,6 @@ export function fakeExtract(transcript: Turn[]): Extraction {
 }
 
 export function fakeReply(mode: "screening" | "bait", firstTurn: boolean): string {
-  if (mode === "screening") return "Hi, this is Maria's assistant. What's this about?";
+  if (mode === "screening") return firstTurn ? "Hi, this is Maria's assistant. What's this about?" : "Can you tell me a bit more about why you're calling?";
   return firstTurn ? "Hello? This is Maria. Oh my, is something wrong with my account?" : "Oh dear, how exactly do I send it? Can you spell that for me?";
 }

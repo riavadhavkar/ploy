@@ -13,7 +13,7 @@ function generate(system: string, transcript: Turn[], instruction: string): Prom
 }
 
 export function screeningReply(transcript: Turn[]): Promise<string> {
-  if (fakeLlm()) return Promise.resolve(fakeReply("screening", false));
+  if (fakeLlm()) return Promise.resolve(fakeReply("screening", !transcript.some((t) => t.speaker === "assistant")));
   return generate(
     loadPrompt("screen"),
     transcript,

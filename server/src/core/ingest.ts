@@ -47,6 +47,28 @@ export async function handleTurn(channel: Channel, from: string, text: string, c
   return enqueue(key, () => runTurn(channel, fromN, text, id ? callId : undefined));
 }
 
+/**
+ * Adds an agent line the server didn't generate (the voice agent's configured greeting) as the first
+ * `assistant` turn of the caller's call, opening the call if needed, so the transcript, the extractor
+ * and the screening prompt all see it. Runs in the call's queue. Only writes to a call with an empty
+ * transcript, so repeating it is harmless. Returns the call id.
+ */
+export async function addGreeting(channel: Channel, from: string, text: string, callId?: string): Promise<{ callId: string }> {
+  const fromN = normalizePhone(from);
+  return enqueue(fromN, async () => {
+    const call = await findOrOpen(channel, fromN, callId);
+    const cid = call._id.toHexString();
+    const line = text.trim();
+    if (!line || call.endedAt || call.mode === "trusted" || call.transcript.length > 0) return { callId: cid };
+    const turn: Turn = { speaker: "assistant", text: line, at: new Date().toISOString() };
+    const lastTurnAt = new Date(turn.at);
+    await col.calls().updateOne({ _id: call._id }, { $push: { transcript: turn }, $set: { lastTurnAt } });
+    emit("turn:new", { callId: cid, turn });
+    resetIdleTimer(cid);
+    return { callId: cid };
+  });
+}
+
 async function runTurn(channel: Channel, from: string, text: string, callId?: string): Promise<TurnResponse> {
   // 1. Find or open the call.
   let call = await findOrOpen(channel, from, callId);

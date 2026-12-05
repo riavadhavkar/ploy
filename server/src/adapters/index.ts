@@ -5,12 +5,12 @@
 //   protected by VOICE_LLM_SECRET when set).
 import type { FastifyInstance } from "fastify";
 import { endCall } from "../core/endCall";
-import { handleTurn } from "../core/ingest";
+import { addGreeting, handleTurn } from "../core/ingest";
 import { photonConfigFromEnv, startPhotonAdapter } from "./photon";
 import { registerVoiceRoute } from "./voice";
 
 export default async function adapters(app: FastifyInstance) {
-  registerVoiceRoute(app, { handleTurn, endCall, secret: process.env.VOICE_LLM_SECRET || undefined });
+  registerVoiceRoute(app, { handleTurn, endCall, addGreeting, secret: process.env.VOICE_LLM_SECRET || undefined });
   app.log.info(`Voice route ready at /voice/v1 (${process.env.VOICE_LLM_SECRET ? "secret required" : "no secret set"})`);
 
   const photon = photonConfigFromEnv();

@@ -10,6 +10,7 @@ import type { TurnResponse } from "@ploy/shared";
 
 type HandleTurn = (channel: "voice", from: string, text: string, callId?: string) => Promise<TurnResponse>;
 type EndCall = (callId: string, reason: string) => Promise<unknown>;
+type AddGreeting = (channel: "voice", from: string, text: string, callId?: string) => Promise<{ callId: string }>;
 
 type ChatMessage = { role: string; content?: string | { type: string; text?: string }[] | null };
 type ChatBody = {
@@ -31,7 +32,7 @@ const MAX_CALLS = 200;
 const textOf = (m?: ChatMessage) =>
   !m?.content ? "" : typeof m.content === "string" ? m.content : m.content.map((p) => p.text ?? "").join(" ");
 
-export function registerVoiceRoute(app: FastifyInstance, deps: { handleTurn: HandleTurn; endCall: EndCall; secret?: string }) {
+export function registerVoiceRoute(app: FastifyInstance, deps: { handleTurn: HandleTurn; endCall: EndCall; addGreeting: AddGreeting; secret?: string }) {
   // ElevenLabs sends the whole conversation every time but no reliable conversation id, so a call is
   // keyed by an explicit id when one is sent, else by the caller's first line (one live voice call at a
   // time is the demo case).
@@ -78,6 +79,12 @@ export function registerVoiceRoute(app: FastifyInstance, deps: { handleTurn: Han
     try {
       // Only a new caller line goes to the core; a retry of the same request replays the last answer.
       if (text && userMsgs.length > call.userTurns && !call.ended) {
+        // New call: the agent's configured first message (spoken by ElevenLabs, never generated here)
+        // goes in as the first assistant turn, so the transcript is complete and screening won't re-introduce.
+        const greeting = call.userTurns === 0 ? textOf(messages.find((m) => m.role === "assistant")).trim() : "";
+        if (greeting && messages.findIndex((m) => m.role === "assistant") < messages.findIndex((m) => m.role === "user")) {
+          call.callId = (await deps.addGreeting("voice", call.from, greeting, call.callId)).callId;
+        }
         call.userTurns = userMsgs.length;
         const res = await deps.handleTurn("voice", call.from, text, call.callId);
         call.callId = res.callId;
