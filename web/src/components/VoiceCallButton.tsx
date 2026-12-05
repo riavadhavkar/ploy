@@ -1,26 +1,31 @@
-// "Call Maria's line": a browser voice call to the ElevenLabs agent, whose Custom LLM is Ploy's
+// The green phone button: a browser voice call to the ElevenLabs agent, whose Custom LLM is Ploy's
 // /voice/v1 route. Every spoken line goes through the same core as texts and shows up live here.
 // The session lives in a provider so the call controls can move (idle screen -> call header) without
 // unmounting the session.
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Conversation } from "@elevenlabs/client";
 import { api } from "../api";
+import { normalizePhone } from "@ploy/shared";
 import { useStore } from "../store";
 import { IconPhone, IconPhoneOff } from "./icons";
 
 type Session = Awaited<ReturnType<typeof Conversation.startSession>>;
 type Status = "idle" | "starting" | "live" | "ending";
 type SessionInfo = { signedUrl?: string; agentId?: string; knownScamCaller?: string; mariaVoiceId?: string; error?: string };
-// "new": an unknown caller, screened by the assistant (demo cases 1 and 2).
-// "known": the call comes from a number already flagged in the database, so Maria answers (case 3).
-export type CallAs = "new" | "known";
+
+/** "(718) 555-0142" -> "+17185550142"; undefined if it isn't a full phone number. */
+export function toE164(raw: string): string | undefined {
+  if (!raw.trim()) return undefined;
+  const n = normalizePhone(raw);
+  return /^\+\d{11,15}$/.test(n) ? n : undefined;
+}
 
 type Voice = {
   status: Status;
   speaking: boolean;
   error?: string;
-  callAs: CallAs;
-  setCallAs: (v: CallAs) => void;
+  number: string;
+  setNumber: (v: string) => void;
   start: () => Promise<void>;
   hangUp: () => Promise<void>;
 };
@@ -33,7 +38,8 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status>("idle");
   const [speaking, setSpeaking] = useState(false);
   const [error, setError] = useState<string>();
-  const [callAs, setCallAs] = useState<CallAs>("new");
+  // The caller's number, typed in for the demo. Empty means an unknown caller with no number.
+  const [number, setNumber] = useState("");
   const session = useRef<Session | null>(null);
   const bundles = useRef(state.bundles);
   bundles.current = state.bundles;
@@ -48,15 +54,18 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
 
   const start = async () => {
     setError(undefined);
+    if (number.trim() && !toE164(number)) return setError("Enter a full phone number, like (718) 555-0142.");
     setStatus("starting");
     try {
       await navigator.mediaDevices.getUserMedia({ audio: true });
       const res = await fetch("/voice/session");
       const cfg = (await res.json()) as SessionInfo;
       if (!res.ok) throw new Error(cfg.error ?? `voice session failed (${res.status})`);
-      const known = callAs === "known" && !!cfg.knownScamCaller;
-      // Sent to Ploy's server with every turn: a fresh session id, plus the caller number when known.
-      const extra = { session: crypto.randomUUID(), ...(known ? { caller: cfg.knownScamCaller, known: true } : {}) };
+      const caller = toE164(number);
+      // Same rule as the server: a number is known when an earlier call from it ended in bait mode.
+      const known = !!caller && bundles.current.some((b) => b.call.from === caller && !!b.call.endedAt && b.call.mode === "bait");
+      // Sent to Ploy's server with every turn: a fresh session id, plus the caller's number.
+      const extra = { session: crypto.randomUUID(), ...(caller ? { caller, known } : {}) };
       // A known scam number skips the assistant: Maria picks up herself, in her own voice.
       const overrides = known
         ? { agent: { firstMessage: "Hello?" }, ...(cfg.mariaVoiceId ? { tts: { voiceId: cfg.mariaVoiceId } } : {}) }
@@ -86,29 +95,26 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
     await session.current?.endSession();
   };
 
-  return <Ctx.Provider value={{ status, speaking, error, callAs, setCallAs, start, hangUp }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ status, speaking, error, number, setNumber, start, hangUp }}>{children}</Ctx.Provider>;
 }
 
-const CallerChoice = ({ v }: { v: Voice }) => (
-  <div className="inline-flex rounded-full border border-neutral-300 bg-white p-1 text-sm" role="radiogroup" aria-label="Call from">
-    {(
-      [
-        ["new", "New number"],
-        ["known", "Known scam number"],
-      ] as const
-    ).map(([value, label]) => (
-      <button
-        key={value}
-        role="radio"
-        aria-checked={v.callAs === value}
-        onClick={() => v.setCallAs(value)}
-        className={`rounded-full px-3 py-1 font-medium ${v.callAs === value ? "bg-neutral-900 text-white" : "text-neutral-600 hover:text-neutral-900"}`}
-      >
-        {label}
-      </button>
-    ))}
-  </div>
-);
+const NumberField = ({ v, big = false }: { v: Voice; big?: boolean }) => {
+  const bad = !!v.number.trim() && !toE164(v.number);
+  return (
+    <input
+      type="tel"
+      value={v.number}
+      onChange={(e) => v.setNumber(e.target.value)}
+      onKeyDown={(e) => e.key === "Enter" && !bad && v.status === "idle" && void v.start()}
+      placeholder="Caller's number"
+      aria-label="Caller's number"
+      aria-invalid={bad}
+      className={`rounded-full border bg-white text-center tabular-nums outline-none focus:border-neutral-900 ${bad ? "border-red-500" : "border-neutral-300"} ${
+        big ? "w-64 px-4 py-2.5 text-xl" : "w-48 px-3 py-2 text-base"
+      }`}
+    />
+  );
+};
 
 /** Big centred phone button for the idle screen. */
 export function StartCallHero() {
@@ -116,17 +122,16 @@ export function StartCallHero() {
   if (!v) return null;
   const busy = v.status !== "idle";
   return (
-    <div className="flex flex-col items-center gap-4">
+    <div className="flex flex-col items-center gap-5">
+      {v.status === "idle" && <NumberField v={v} big />}
       <button
         onClick={v.start}
-        disabled={busy}
+        disabled={busy || (!!v.number.trim() && !toE164(v.number))}
         aria-label="Call Maria's line"
         className="flex h-28 w-28 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg transition hover:scale-105 hover:bg-emerald-700 disabled:animate-pulse disabled:opacity-70"
       >
         <IconPhone size={48} />
       </button>
-      <div className="text-xl font-semibold">{v.status === "starting" ? "Calling…" : "Call Maria's line"}</div>
-      {v.status === "idle" && <CallerChoice v={v} />}
       {v.error && <p className="max-w-md text-center text-sm text-red-700">{v.error}</p>}
     </div>
   );
@@ -156,10 +161,10 @@ export function CallControls() {
     );
   return (
     <span className="flex items-center gap-2">
-      {v.status === "idle" && <CallerChoice v={v} />}
+      {v.status === "idle" && <NumberField v={v} />}
       <button
         onClick={v.start}
-        disabled={v.status !== "idle"}
+        disabled={v.status !== "idle" || (!!v.number.trim() && !toE164(v.number))}
         aria-label="Call Maria's line"
         title="Call Maria's line"
         className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-600 text-white hover:bg-emerald-700 disabled:animate-pulse disabled:opacity-70"
