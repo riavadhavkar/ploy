@@ -40,3 +40,14 @@ Ambiguous calls made while building, simplest option that keeps the demo working
 - Default `--from`: scam `+16465550187`, legit `+12125550130` (fake numbers matching fake mode). Because these aren't `mock:` numbers, a second scam replay without a seed/reset starts as a known scam number; `demo:replay` seeds first.
 - Server URL: `--base`, else `REPLAY_BASE_URL`, else `http://localhost:$PORT` (default 3001).
 - If a turn returns `ended: true` (legit message taken, or "bye"), the script stops sending and still calls `/end` (idempotent) to print the outcome.
+
+## Photon adapter (server/src/adapters/photon.ts)
+- Photon 2.0 (`@photon-ai/api` + Socket.IO event stream), as the design doc says. Decided with Ria at 11:15; overrides the earlier brief's spectrum-ts note.
+- `handleTurn` is injected by `adapters/index.ts` instead of imported, so the adapter never touches `core/` and can be tested with a stub.
+- Stream cursor kept in memory, not Mongo: a reconnect resumes after the last handled event; a server restart starts live (`startSeq: 0`), so old rehearsal texts are never replayed into new calls. Duplicates also skipped by Photon message id.
+- Extra env vars (A owns `.env.example`): `PHOTON_AGENT_HANDLE` (the line's number, required) and `PHOTON_ALLOWED_SENDERS` (optional comma list; empty = anyone who can reach the line).
+- Sender passed to `handleTurn` is Photon's `sentBy.handle` (E.164 phone or Apple ID email); `normalizePhone` in the core handles both.
+- Only 1:1 plain-text iMessages from a person to our line are handled; reactions, attachments, group chats and the agent's own messages are skipped.
+- The first reply is threaded to the caller's message (`parentMessageId`), later ones are plain sends. Idempotency key `reply:<message id>:<index>`.
+- If one event fails, it's logged and the stream moves past it rather than stalling the call.
+- Tested live at 11:17 with a stand-in handleTurn: two paced replies accepted by Photon on the shared line.
