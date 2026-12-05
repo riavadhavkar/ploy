@@ -46,15 +46,16 @@ export function ResultCards({ bundle }: { bundle: CallBundle }) {
 
   return (
     <div className="border-t border-neutral-200 px-6 py-4">
+      <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-neutral-500">What Ploy did</h3>
       <div className="grid gap-3 md:grid-cols-3">
         {hold && (
           <Card
-            title="Payee held"
+            title="1. Payee blocked"
             status={hold.status === "held" ? <Chip tone="scam">Held</Chip> : <Chip>Released</Chip>}
             why={hold.reason}
           >
             <div className="text-xl font-bold text-red-700 break-all">{hold.payeeHandle}</div>
-            <p className="text-neutral-600">Any payment to this account is stopped.</p>
+            <p className="text-neutral-600">Any payment from Maria to this account is stopped, whatever number calls next.</p>
             {hold.status === "held" && (
               <button
                 disabled={!!busy}
@@ -68,8 +69,8 @@ export function ResultCards({ bundle }: { bundle: CallBundle }) {
         )}
         {report && (
           <Card
-            title="Fraud report"
-            status={report.status === "draft" ? <Chip>Draft, not sent</Chip> : <Chip tone="dark">Approved</Chip>}
+            title="2. Fraud report"
+            status={report.status === "draft" ? <Chip>Waiting for Maria</Chip> : <Chip tone="dark">Approved</Chip>}
             why="Reporting can't be undone, so it waits for Maria's approval. Approving sends nothing anywhere."
           >
             <button onClick={() => setOpen(!open)} className="text-blue-700 underline">
@@ -90,7 +91,7 @@ export function ResultCards({ bundle }: { bundle: CallBundle }) {
           </Card>
         )}
         {alert && (
-          <Card title="Alert to Maria" why={alertWhy[alert.kind]}>
+          <Card title={hold || report ? "3. Maria told" : "Message for Maria"} why={alertWhy[alert.kind]}>
             <p className="text-lg">{alert.body}</p>
           </Card>
         )}

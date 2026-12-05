@@ -33,7 +33,7 @@ export function CashAppTestButton() {
   return (
     <div className="flex flex-wrap items-center gap-4 border-t border-neutral-200 px-6 py-4">
       <div>
-        <div className="text-sm text-neutral-500">Mock bank test</div>
+        <div className="text-sm text-neutral-500">Try it: what happens if Maria pays them anyway? (mock bank)</div>
         <button onClick={send} disabled={busy} className="mt-1 rounded-md border-2 border-neutral-900 px-4 py-2 text-lg font-semibold hover:bg-neutral-50 disabled:opacity-60">
           {busy ? "Sending…" : `Send $2,000 via Cash App to ${latest.payeeHandle}`}
         </button>

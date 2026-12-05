@@ -1,6 +1,7 @@
 import { CallerPage } from "./CallerPage";
 import DesignApp from "./design/App";
 import { CallHeader } from "./components/CallHeader";
+import { CallProgress } from "./components/CallProgress";
 import { CallList } from "./components/CallList";
 import { CashAppTestButton } from "./components/CashAppTestButton";
 import { DetailsPanel } from "./components/DetailsPanel";
@@ -32,8 +33,10 @@ function Dashboard() {
   return (
     <div className="flex h-full flex-col bg-neutral-100 text-neutral-900">
       <header className="flex items-center gap-4 border-b border-neutral-200 bg-white px-6 py-3">
-        <h1 className="text-2xl font-bold">Ploy · Maria's calls</h1>
-        <span className="text-lg text-neutral-500">Block the payee, not the number.</span>
+        <div>
+          <h1 className="text-2xl font-bold">Ploy</h1>
+          <div className="text-sm text-neutral-500">Screens Maria's calls. Talks to scammers as Maria. Blocks the payee, not the number.</div>
+        </div>
         <div className="ml-auto flex items-center gap-5">
           {FAKE && <FakeControls />}
           {!FAKE && <VoiceCallButton />}
@@ -46,12 +49,18 @@ function Dashboard() {
           {selected ? (
             <>
               <CallHeader call={selected.call} />
+              <CallProgress bundle={selected} />
               <Transcript call={selected.call} typing={!!state.typing[selected.call.id]} />
               <ResultCards key={selected.call.id} bundle={selected} />
               <CashAppTestButton />
             </>
           ) : (
-            <div className="flex flex-1 items-center justify-center text-lg text-neutral-500">Waiting for an incoming call.</div>
+            <div className="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center">
+              <div className="text-xl font-semibold">Waiting for a call to Maria</div>
+              <p className="max-w-md text-neutral-500">
+                When someone calls or texts Maria, the live transcript shows here. Her assistant screens the call; if it's a scam, Ploy takes over as Maria to find out where the money would go.
+              </p>
+            </div>
           )}
         </Panel>
         <Panel className="min-h-0 overflow-y-auto p-5">
@@ -61,7 +70,7 @@ function Dashboard() {
               <DetailsPanel call={selected.call} />
             </div>
           ) : (
-            <p className="text-neutral-500">The scam score and call details appear here.</p>
+            <p className="text-neutral-500">The scam check and what the caller wants appear here during the call.</p>
           )}
         </Panel>
       </main>

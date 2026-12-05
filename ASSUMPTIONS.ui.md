@@ -76,3 +76,10 @@ Ambiguous calls made while building, simplest option that keeps the demo working
 - The number is `DEMO_KNOWN_SCAM_NUMBER` (default +17185550142, one of the seeded network reports for $HarborviewSecure). Maria's voice is `ELEVENLABS_MARIA_VOICE_ID`.
 - For a known-number call, the session overrides the agent's first message to "Hello?" and its voice to Maria's, because she answers herself. The assistant greeting isn't added to the transcript. The agent has overrides enabled for first_message, tts.voice_id and custom_llm_extra_body.
 - Every browser session sends a fresh `session` id, so a rehearsal that repeats the same opening line starts a new call instead of replaying the old one.
+
+## Dashboard redesign (clarity pass)
+- A status banner under the call header says in one plain line what is happening now (screening, scam detected and Ploy talking as Maria, payee found, scam stopped, message taken), with a step row. Banner wording and the call list summary come from one function (`callStatus`).
+- Speaker colours are fixed across the page: caller grey, Maria's assistant blue, Ploy as Maria purple. The handoff divider says why the call was put through.
+- The scam meter shows a verdict word. The bands are my choice, not from the doc: under 50 "Looks safe", 50 to 79 "Suspicious", 80 and over "Scam". 80 is the existing handoff threshold.
+- Extracted details are grouped as "Who they say they are", "What they want" and "Pressure they used", plus a "Where they want the money sent" box. Missing values show "Not yet" so the audience can watch them fill in.
+- The result cards are titled "What Ploy did" and numbered 1 to 3 (payee blocked, fraud report, Maria told).

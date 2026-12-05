@@ -2,70 +2,96 @@ import type { Call } from "@ploy/shared";
 import { dollars, formatFrom, paymentMethodLabel, shortDate } from "../format";
 import { Label } from "./ui";
 
-const Row = ({ k, v }: { k: string; v?: string }) =>
-  v ? (
-    <div className="flex justify-between gap-4 py-0.5 text-lg">
-      <span className="text-neutral-500">{k}</span>
-      <span className="text-right font-semibold">{v}</span>
-    </div>
-  ) : null;
+const Row = ({ k, v }: { k: string; v?: string }) => (
+  <div className="flex justify-between gap-4 py-1 text-base">
+    <span className="text-neutral-500">{k}</span>
+    <span className={`text-right font-semibold ${v ? "" : "font-normal text-neutral-400"}`}>{v ?? "Not yet"}</span>
+  </div>
+);
+
+const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
+  <div className="border-t border-neutral-200 pt-4">
+    <Label>{title}</Label>
+    <div className="mt-1">{children}</div>
+  </div>
+);
 
 export function DetailsPanel({ call }: { call: Call }) {
   const x = call.analysis?.extracted;
   const payee = call.payeeHandle ?? x?.payeeHandle;
   const n = call.linked.length;
+  if (!x) return null;
+  const asksForMoney = !!(x.paymentMethod || x.amount != null || payee);
+
   return (
     <div className="flex flex-col gap-4">
-      {x && (
-        <div className="border-t border-neutral-200 pt-4">
-          <Label>Extracted details</Label>
-          <div className="mt-1">
-            <Row k="Claimed name" v={x.callerClaimedName} />
-            <Row k="Organization" v={x.claimedOrganization} />
-            <Row k="Payment method" v={x.paymentMethod && paymentMethodLabel[x.paymentMethod]} />
-            <Row k="Amount" v={x.amount != null ? dollars(x.amount) : undefined} />
-            <Row k="Recipient" v={x.recipientName} />
-            <Row k="Urgency" v={x.urgencyPhrases.length ? x.urgencyPhrases.join(" · ") : undefined} />
+      <Section title="Who they say they are">
+        <Row k="Name" v={x.callerClaimedName} />
+        <Row k="Calling from" v={x.claimedOrganization} />
+        <Row k="Number" v={formatFrom(call.from)} />
+      </Section>
+
+      {(asksForMoney || call.mode === "bait") && (
+        <Section title="What they want">
+          <Row k="Amount" v={x.amount != null ? dollars(x.amount) : undefined} />
+          <Row k="Paid by" v={x.paymentMethod && paymentMethodLabel[x.paymentMethod]} />
+          <Row k="Paid to" v={x.recipientName} />
+        </Section>
+      )}
+
+      {x.urgencyPhrases.length > 0 && (
+        <Section title="Pressure they used">
+          <div className="flex flex-wrap gap-1.5">
+            {x.urgencyPhrases.map((p) => (
+              <span key={p} className="rounded-full bg-amber-100 px-2.5 py-0.5 text-sm text-amber-900">
+                “{p}”
+              </span>
+            ))}
           </div>
-          {payee && (
-            <div className="mt-2 flex items-center justify-between gap-3 rounded-lg border-2 border-red-700 bg-red-50 px-4 py-2 text-red-700">
-              <div className="text-2xl font-bold break-all">Payee: {payee}</div>
-              {call.timeToRevealSec !== undefined && <div className="shrink-0 text-sm">Time to reveal: {call.timeToRevealSec}s</div>}
-            </div>
-          )}
+        </Section>
+      )}
+
+      {payee && (
+        <div className="rounded-lg border-2 border-red-600 bg-red-50 px-4 py-3 text-red-900">
+          <div className="flex items-center justify-between gap-3 text-sm font-semibold">
+            <span>Where they want the money sent</span>
+            {call.timeToRevealSec !== undefined && <span className="font-normal">found in {call.timeToRevealSec}s</span>}
+          </div>
+          <div className="mt-1 text-2xl font-bold break-all">{payee}</div>
         </div>
       )}
 
       {n > 0 && (
-        <div className="border-t border-neutral-200 pt-4">
-          <h3 className="text-xl font-bold">
-            Payee seen in {n} earlier {n === 1 ? "report" : "reports"} from different numbers
-          </h3>
-          <ul className="mt-1">
+        <div className="rounded-lg border border-red-200 bg-white px-4 py-3">
+          <div className="text-lg font-bold text-red-800">
+            This payee was reported {n} {n === 1 ? "time" : "times"} before, from different numbers
+          </div>
+          <ul className="mt-2 flex flex-col gap-1">
             {call.linked.map((l) => (
-              <li key={l.id} className="flex justify-between text-lg">
+              <li key={l.id} className="flex justify-between text-base">
                 <span>{formatFrom(l.from)}</span>
                 <span className="text-neutral-500">{shortDate(l.at)}</span>
               </li>
             ))}
           </ul>
-          <p className="mt-1 text-lg font-bold text-red-700">Block the payee, not the number.</p>
+          <p className="mt-2 text-sm text-neutral-700">
+            Scammers change numbers, but they keep the account the money goes to. <span className="font-bold text-red-800">Block the payee, not the number.</span>
+          </p>
         </div>
       )}
 
       {call.evidence.length > 0 && (
-        <div className="border-t border-neutral-200 pt-4">
-          <Label>Evidence</Label>
+        <Section title="Fact check">
           {call.evidence.map((e) => (
-            <div key={e.claim} className="mt-1">
-              <div className="text-neutral-500">Claim: {e.claim}</div>
-              <div className="text-lg">{e.finding}</div>
-              <a href={e.sourceUrl} target="_blank" rel="noreferrer" className="text-blue-700 underline">
+            <div key={e.claim} className="mt-2 rounded-lg bg-neutral-50 p-3">
+              <div className="text-sm text-neutral-500">They said: {e.claim}</div>
+              <div className="text-base">{e.finding}</div>
+              <a href={e.sourceUrl} target="_blank" rel="noreferrer" className="text-sm text-sky-700 underline">
                 {e.sourceTitle}
               </a>
             </div>
           ))}
-        </div>
+        </Section>
       )}
     </div>
   );
