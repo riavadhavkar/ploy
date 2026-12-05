@@ -1,4 +1,5 @@
 import { CallerPage } from "./CallerPage";
+import DesignApp from "./design/App";
 import { CallHeader } from "./components/CallHeader";
 import { CallList } from "./components/CallList";
 import { CashAppTestButton } from "./components/CashAppTestButton";
@@ -67,7 +68,9 @@ function Dashboard() {
 }
 
 export default function App() {
-  if (window.location.pathname.replace(/\/$/, "") === "/caller") return <CallerPage />;
+  const path = window.location.pathname.replace(/\/$/, "");
+  if (path === "/caller") return <CallerPage />;
+  if (path === "/design") return <DesignApp />;
   return (
     <StoreProvider>
       <Dashboard />
