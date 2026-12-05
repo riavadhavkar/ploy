@@ -2,7 +2,6 @@ import { CallerPage } from "./CallerPage";
 import DesignApp from "./design/App";
 import { CallHeader } from "./components/CallHeader";
 import { CallProgress } from "./components/CallProgress";
-import { CashAppTestButton } from "./components/CashAppTestButton";
 import { DetailsPanel } from "./components/DetailsPanel";
 import { ResetDemoButton } from "./components/ResetDemoButton";
 import { ResultCards } from "./components/ResultCards";
@@ -53,7 +52,6 @@ function Dashboard() {
                 <div className="flex min-h-0 flex-col">
                   <Transcript call={current.call} typing={!!state.typing[current.call.id]} />
                   <ResultCards key={current.call.id} bundle={current} />
-                  <CashAppTestButton />
                 </div>
                 <aside className="flex min-h-0 flex-col gap-4 overflow-y-auto border-l border-neutral-200 p-5">
                   <ScamMeter call={current.call} />
