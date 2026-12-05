@@ -47,8 +47,6 @@ export type ReportResult = { status: "draft" | "approved"; summary: string; why:
 export type AlertResult = { body: string; why: string };
 export type CallResults = { hold?: HoldResult; report?: ReportResult; alert?: AlertResult };
 
-export type CashTestResult = { status: "HELD" | "SENT"; payee: string; amount: number; attempt: number };
-
 export type LiveCaption = { speaker: Speaker; text: string; done: boolean };
 
 export type DashboardState = {
@@ -58,7 +56,6 @@ export type DashboardState = {
   speaking: Speaker | null;
   liveCaption?: LiveCaption;
   results: Record<string, CallResults>;
-  cashTest?: CashTestResult;
 };
 
 export type DashboardActions = {
@@ -66,6 +63,5 @@ export type DashboardActions = {
   onEndCall: (callId: string) => void;
   onReleaseHold: (callId: string) => void;
   onApproveReport: (callId: string) => void;
-  onCashAppTest: (payee: string, amount: number) => void;
   onResetDemo: () => void;
 };

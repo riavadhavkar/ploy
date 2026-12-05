@@ -12,7 +12,7 @@ import {
   scamCall,
   scamResults,
 } from "./mock";
-import type { CallResults, CashTestResult, DashboardActions, DashboardState, Speaker } from "./types";
+import type { CallResults, DashboardActions, DashboardState, Speaker } from "./types";
 
 type ScenarioId = "empty" | "legit" | "live" | "ended";
 type Scenario = { id: ScenarioId; createdAt: number; offsetSec: number; speed: number };
@@ -79,7 +79,6 @@ export default function App() {
   const [scenario, setScenario] = useState<Scenario>(() => scenarioFor("live"));
   const [selectedId, setSelectedId] = useState<string | undefined>(SCAM_CALL_ID);
   const [results, setResults] = useState<Record<string, CallResults>>(() => resultsFor("live"));
-  const [cashTest, setCashTest] = useState<CashTestResult>();
   const [realNow, setRealNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -119,14 +118,12 @@ export default function App() {
     speaking,
     liveCaption: live && selectedId === SCAM_CALL_ID ? liveCaption : undefined,
     results,
-    cashTest,
   };
 
   const goTo = (id: ScenarioId, opts?: { replay?: boolean; justEnded?: boolean }) => {
     setScenario(scenarioFor(id, opts));
     setSelectedId(defaultSelection(id));
     setResults(resultsFor(id));
-    setCashTest(undefined);
   };
 
   const actions: DashboardActions = {
@@ -142,10 +139,6 @@ export default function App() {
         const report = r[callId]?.report;
         return report ? { ...r, [callId]: { ...r[callId], report: { ...report, status: "approved" } } } : r;
       }),
-    onCashAppTest: (payee, amount) => {
-      const held = Object.values(results).some((r) => r.hold?.payeeHandle === payee && r.hold.status === "held");
-      setCashTest((prev) => ({ status: held ? "HELD" : "SENT", payee, amount, attempt: (prev?.attempt ?? 0) + 1 }));
-    },
     onResetDemo: () => goTo("empty"),
   };
 
