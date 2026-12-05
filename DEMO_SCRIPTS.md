@@ -29,7 +29,7 @@ Show: low score, message alert for Maria.
 5. The cashtag is **$HarborviewSecure**. H-A-R-B-O-R-V-I-E-W, Secure.
    - Expect: Maria says someone's at the door and hangs up.
 
-Show: scam meter, payee linked to 2 earlier reports, then the Cash App test button returns `HELD`.
+Show: scam meter, payee linked to 2 earlier reports, then the result cards: payee held, fraud report drafted, alert sent to Maria.
 
 ---
 
