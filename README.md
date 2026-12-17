@@ -2,21 +2,24 @@
 
 **Block the payee, not the number.**
 
-Built at the tokens& Agentic Finance Hack (NYC, Dec 5 2026).
+Ploy answers unknown calls for older adults. Scammers think they've found an easy grandma. They've found an AI that asks "how exactly do I send it, dear?" until they hand over their payment account, which Ploy then freezes.
 
-Phone scammers can spoof a new number in seconds, so blocking numbers doesn't stop them. What they can't swap so easily is the account the money goes to. ploy answers unknown callers for Maria, 68, and plays along when a caller turns out to be a scammer. Once the scammer names the payee (a Cash App tag, Zelle email, or similar), ploy puts a hold on that payee, drafts a fraud report for Maria to approve and tells her what happened.
+Built at the tokens& Agentic Finance Hack (NYC, Dec 5 2026) by Team 18.
+
+Phone scammers have a great business model: spoof a number, scare a grandma, collect $2,000 on Cash App, repeat. Blocking their number is like blocking one ant. They have more numbers. What they don't have is a lot of payment accounts. ploy answers unknown callers for Maria, 68, and plays along when a caller turns out to be a scammer. Once the scammer names the payee (a Cash App tag, Zelle email, or similar), ploy puts a hold on that payee, drafts a fraud report for Maria to approve and tells her what happened.
 
 ![ploy dashboard during a stopped bail scam](docs/dashboard.png)
 
 - **Live dashboard:** https://ploy-ivory.vercel.app (needs the demo server running; see "Running it" below)
-- **Demo video:** _coming soon_
+- **Demo video:** https://www.loom.com/share/c3d5d309eedb41bb87ec35a8db64fc64
+- **Hackathon project page:** https://tokensand.com/p/ploy
 
 ## How it works
 
 1. **Saved contacts ring straight through.** Their calls never go to the LLM.
 2. **Unknown callers get Maria's assistant.** It asks who's calling and why, and real callers leave a message.
 3. **Every caller line is scored.** An extractor pulls out a scam score, the scam type, the reasons, and what the caller wants: amount, payment method, payee.
-4. **At 80, ploy takes over as Maria.** The assistant says "One moment, I'll put you through", and the call switches to a second voice. "Maria" is warm, a little slow, can't find her glasses, and keeps asking exactly where to send the money.
+4. **At 80, ploy takes over as Maria.** The assistant says "One moment, I'll put you through", and the call switches to a second voice. "Maria", 68, is warm, chatty, can't find her glasses, and very curious about exactly how to send that money. The scammer, sensing victory, spells out their payee. Slowly. Twice.
 5. **The payee is the evidence.** ploy normalizes the handle and links it to earlier reports of the same payee from other numbers.
 6. **When the call ends:**
    - The payee is held, so a mock Cash App payment to it returns `HELD`.
@@ -25,6 +28,8 @@ Phone scammers can spoof a new number in seconds, so blocking numbers doesn't st
 7. **Known scam numbers skip the assistant.** A number that was caught before goes straight to "Maria".
 
 ### Guardrails in code, not in the prompt
+
+Trustworthy, unlike our callers. The dashboard shows what the agent is thinking, live.
 
 - Contacts never reach an LLM.
 - Bait replies are checked by a guard. ploy never shares real personal data and never claims a payment went through.
@@ -110,6 +115,8 @@ The demo's known scam number is **(718) 555-0142**.
 ## Tools
 
 Photon 2.0 (iMessage), ElevenLabs Agents (voice), DeepSeek (LLM), MongoDB Atlas, You.com (fact checks, optional), Fastify, Socket.IO, React, Vite, Tailwind, Vercel, Cloudflare Tunnel.
+
+No real money was harmed. Several scammers' afternoons were.
 
 ## Team
 
